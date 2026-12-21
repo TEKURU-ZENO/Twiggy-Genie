@@ -6,6 +6,8 @@ services:
     numInstances: 1
     healthCheckPath: /healthz
     envVars:
+      - key: PORT
+        value: "8000" # pinned so MCP_SELF_URL matches the port uvicorn listens on
       - key: DATABASE_URL
         sync: false # Neon Postgres URL: postgresql+asyncpg://user:pass@host/db?ssl=require
       - key: ENV
