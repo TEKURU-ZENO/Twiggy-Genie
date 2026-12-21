@@ -18,14 +18,14 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -e ".[dev]"
-      - name: Generate dataset and run Day 1 checks
-        run: |
-          python scripts/generate_synthetic_dataset.py
-          python scripts/day1_check.py
+      - name: Lint check (syntax & unused imports)
+        run: ruff check backend evals scripts tests --select F
+      - name: Day 1 dataset checks (auto-detects data/ vs data/synthetic/)
+        run: python scripts/day1_check.py
       - name: Run pytest suite
         run: pytest -v
-      - name: Run 15-task MCP trap suite
-        run: python -m evals.traps
+      - name: Run 21-task HTTP MCP trap suite against real /mcp/
+        run: python -m evals.http_traps --out evals/results/http_traps_ci.json
 
   frontend-build:
     runs-on: ubuntu-latest

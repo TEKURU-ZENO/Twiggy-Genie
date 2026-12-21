@@ -94,7 +94,22 @@ Constants live in `backend/app/config.py`:
 
 ## Ask-or-Act & Confirmation Gate (LangGraph Genie)
 
-Genie (`backend/app/agent.py`) compiles an explicit `StateGraph` with deterministic edges:
+Genie (`backend/app/agent.py`) compiles an explicit `StateGraph` where **the LLM only fills slots, while deterministic Python code owns ask, act, edit, and confirm**:
+
+```mermaid
+flowchart TD
+    IN["User Turn (English / Hinglish)"] --> PARSE["node_parse: LLM structured TurnParse (fallback: keywords)"]
+    PARSE --> CHECK["post_check_turn_parse: clamp qty 1..20, filter allergens, block LLM confirm"]
+    CHECK --> ROUTE{"route_after_parse (pure Python)"}
+    ROUTE -->|"vague & !asked_once"| ASK["node_ask_clarify (max 1 in a row)"]
+    ROUTE -->|"concrete new request"| ACT["node_search_and_act -> provenance -> add_to_cart -> preview_order"]
+    ROUTE -->|"edit_qty / edit_swap"| EDIT["node_edit_cart (cart_snapshot, same restaurant) -> re-preview"]
+    ROUTE -->|"keyword confirm in awaiting_*"| CONF["node_confirm_order -> place_order (2nd yes if > ₹2,000)"]
+    ROUTE -->|"deny"| DENY["node_deny (clear pending_confirmation_id)"]
+    ROUTE -->|"track / cancel"| ORD["node_track / node_cancel_placed"]
+```
+
+- `GENIE_TOOL_TRANSPORT=http` routes Genie's own tool calls through `backend/app/mcp_client.py` to `/mcp/`, exercising the exact same Bearer middleware and JSON-RPC path used by Claude Desktop and the judges' harness.
 
 - `parse` → extracts structured `TurnParse` (English + Hinglish slots: `do plate`, `kam teekha`, `bina pyaz lehsun`, `bina moongphali`, `haan`, `nahi`).
 - **Ask** (`ask_clarify`): only when no cuisine/dish/spice signal exists AND `asked_once` is false. **Never asks twice in a row.**
