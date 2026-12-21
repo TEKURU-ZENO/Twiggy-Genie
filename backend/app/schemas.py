@@ -260,4 +260,6 @@ class ChatMessageResponse(BaseModel):
     requires_high_value_ack: bool = False
     tool_trace: List[ToolTraceEntry] = Field(default_factory=list)
     asked_clarifying_question: bool = False
+    parser_used: str = "keywords"
+    token_usage: Dict[str, int] = Field(default_factory=dict)
     constraints: Dict[str, Any] = Field(default_factory=dict)

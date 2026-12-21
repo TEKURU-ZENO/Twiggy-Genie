@@ -97,10 +97,16 @@ class Settings(BaseSettings):
     eta_road_factor: float = 1.3
     eta_default_city_speed_kmph: float = 22.0
 
-    # LLM config
+    # LLM & agent tool transport config
+    genie_tool_transport: str = "direct"  # direct | http (use http in production)
+    mcp_self_url: str = "http://127.0.0.1:8000"
     llm_provider: str = "deterministic"  # deterministic | gemini | groq | openai
     llm_model: str = "gemini-2.5-flash"
     llm_parser_model: str = "gemini-2.5-flash"
+    llm_timeout_seconds: float = 8.0
+    llm_price_per_1m_input_usd: float = 0.0
+    llm_price_per_1m_output_usd: float = 0.0
+    inr_per_usd: float = 84.0
     google_api_key: str = ""
     groq_api_key: str = ""
     openai_api_key: str = ""

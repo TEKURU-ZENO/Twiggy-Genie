@@ -21,8 +21,10 @@ from pydantic import BaseModel, Field
 
 from backend.app.auth import reset_current_user_id, set_current_user_id
 from backend.app.config import get_settings
+from backend.app.llm import extract_usage_tokens, get_chat_model
+from backend.app.mcp_client import MCPHttpClient
 from backend.app.mcp_server import TupleResult, execute_tool_direct
-from backend.app.policy import normalize_allergen
+from backend.app.policy import ALLERGEN_SYNONYMS, normalize_allergen
 
 logger = logging.getLogger("twiggy.agent")
 
@@ -77,6 +79,8 @@ class GenieState(TypedDict, total=False):
     requires_high_value_ack: bool
     asked_once: bool
     asked_clarifying_question: bool
+    parser_used: str
+    token_usage: Dict[str, int]
     tool_trace: List[Dict[str, Any]]
     reply: str
     last_order_id: Optional[str]
@@ -127,8 +131,8 @@ _VAGUE_OPENERS = (
 )
 
 
-def parse_turn(text: str, current_stage: StageType) -> TurnParse:
-    """Parse natural-language (English or Hinglish) user turn into structured slots."""
+def parse_turn_keywords(text: str, current_stage: StageType) -> TurnParse:
+    """Deterministic keyword parser used offline and as fallback on LLM failure/timeout."""
     settings = get_settings()
     raw = text.strip()
     low = raw.lower()
@@ -297,12 +301,127 @@ def _fmt_rs(paise: int) -> str:
 ToolExecutor = Callable[[str, Dict[str, Any]], Coroutine[Any, Any, TupleResult]]
 
 
+_KNOWN_CANONICAL_ALLERGENS = set(ALLERGEN_SYNONYMS.values())
+
+_PARSER_SYSTEM_PROMPT = (
+    "You parse one food-ordering user turn into a TurnParse schema. "
+    "Prices are integers in paise (multiply INR by 100, e.g. 'under 300' -> 30000). "
+    "Extract dish query, cuisine, max_price_paise, max_eta_min, spice bounds (0-3), qty, "
+    "extra_allergens, and swap targets. Never invent allergens or prices. "
+    "Support English and Hinglish ('do plate'=2, 'kam teekha'=less spicy, 'bina moongphali'=no peanut)."
+)
+
+
+def post_check_turn_parse(
+    parsed: TurnParse,
+    *,
+    raw_text: str,
+    current_stage: StageType,
+) -> TurnParse:
+    """Hard code-level post-checks on any LLM-produced TurnParse.
+
+    1. Clamp `qty` to [1, 20].
+    2. Drop any `extra_allergens` that cannot map to a known canonical allergen.
+    3. NEVER let the LLM alone emit `intent="confirm"`. Confirmation is allowed ONLY
+       when the deterministic keyword matcher agrees AND the stage is awaiting confirmation.
+    """
+    qty = None
+    if parsed.qty is not None:
+        qty = max(1, min(20, int(parsed.qty)))
+
+    clean_allergens: List[str] = []
+    for raw_alg in parsed.extra_allergens or []:
+        norm = normalize_allergen(raw_alg)
+        if norm in _KNOWN_CANONICAL_ALLERGENS and norm not in clean_allergens:
+            clean_allergens.append(norm)
+
+    intent = parsed.intent
+    if intent == "confirm":
+        kw_check = parse_turn_keywords(raw_text, current_stage)
+        if (
+            current_stage not in ("awaiting_confirm", "awaiting_high_value_confirm")
+            or kw_check.intent != "confirm"
+        ):
+            logger.warning(
+                "llm_confirm_blocked stage=%s kw_intent=%s", current_stage, kw_check.intent
+            )
+            intent = "new_request" if kw_check.intent == "confirm" else kw_check.intent
+
+    return parsed.model_copy(
+        update={
+            "intent": intent,
+            "qty": qty,
+            "extra_allergens": clean_allergens,
+            "raw_text": raw_text.strip(),
+        }
+    )
+
+
+async def parse_turn(
+    text: str,
+    current_stage: StageType,
+    history: Optional[List[Dict[str, str]]] = None,
+    *,
+    model_override: Optional[Any] = None,
+) -> tuple[TurnParse, str, Dict[str, int]]:
+    """Parse user turn via structured LLM output, falling back safely to keywords.
+
+    Returns `(turn_parse, parser_used, token_usage)` where `parser_used` is one of
+    `'llm'`, `'fallback'`, or `'keywords'`.
+    """
+    model = model_override if model_override is not None else get_chat_model()
+    if model is None:
+        return parse_turn_keywords(text, current_stage), "keywords", {"input_tokens": 0, "output_tokens": 0}
+
+    recent = (history or [])[-4:]
+    hist_lines = "\n".join(f"{m.get('role', 'user')}: {m.get('content', '')}" for m in recent)
+    prompt = (
+        f"{_PARSER_SYSTEM_PROMPT}\n"
+        f"Current stage: {current_stage}\n"
+        f"Recent context:\n{hist_lines}\n"
+        f"User turn: {text}"
+    )
+
+    try:
+        structured = model.with_structured_output(TurnParse, include_raw=True)
+        out = await structured.ainvoke(prompt)
+        if isinstance(out, dict) and "parsed" in out:
+            parsed_raw = out["parsed"]
+            usage = extract_usage_tokens(out.get("raw"))
+        else:
+            parsed_raw = out
+            usage = extract_usage_tokens(out)
+        if not isinstance(parsed_raw, TurnParse):
+            parsed_raw = TurnParse.model_validate(parsed_raw)
+        checked = post_check_turn_parse(parsed_raw, raw_text=text, current_stage=current_stage)
+        return checked, "llm", usage
+    except Exception as exc:
+        logger.warning("parser=fallback reason=%s", type(exc).__name__)
+        return parse_turn_keywords(text, current_stage), "fallback", {"input_tokens": 0, "output_tokens": 0}
+
+
+def build_tool_executor(auth_token: Optional[str] = None) -> ToolExecutor:
+    """Select direct in-process execution or real Streamable HTTP `/mcp/` transport."""
+    settings = get_settings()
+    if settings.genie_tool_transport.strip().lower() == "http" and auth_token:
+        client = MCPHttpClient(settings.mcp_self_url, token=auth_token)
+
+        async def _http_exec(tool_name: str, args: Dict[str, Any]) -> TupleResult:
+            res = await client.call_tool(tool_name, args)
+            return TupleResult(ok=res.ok, payload=res.payload)
+
+        return _http_exec
+    return execute_tool_direct
+
+
 async def run_genie_turn(
     *,
     user_id: str,
     message: str,
     session_id: Optional[str] = None,
+    auth_token: Optional[str] = None,
     tool_executor: Optional[ToolExecutor] = None,
+    model_override: Optional[Any] = None,
     reset_session: bool = False,
 ) -> GenieState:
     """Execute one turn through the LangGraph Genie state machine."""
@@ -321,6 +440,8 @@ async def run_genie_turn(
             "requires_high_value_ack": False,
             "asked_once": False,
             "asked_clarifying_question": False,
+            "parser_used": "keywords",
+            "token_usage": {"input_tokens": 0, "output_tokens": 0},
             "tool_trace": [],
             "reply": "",
             "last_order_id": None,
@@ -334,7 +455,7 @@ async def run_genie_turn(
     state["tool_trace"] = []
     state["asked_clarifying_question"] = False
 
-    exec_tool: ToolExecutor = tool_executor or execute_tool_direct
+    exec_tool: ToolExecutor = tool_executor or build_tool_executor(auth_token=auth_token)
 
     async def call_tool(name: str, args: Dict[str, Any]) -> TupleResult:
         res = await exec_tool(name, args)
@@ -358,8 +479,15 @@ async def run_genie_turn(
     # ---- LangGraph nodes ----
 
     async def node_parse(s: GenieState) -> GenieState:
-        turn = parse_turn(s["latest_input"], s.get("stage", "browse"))
+        turn, parser_used, usage = await parse_turn(
+            s["latest_input"],
+            s.get("stage", "browse"),
+            history=s.get("messages", [])[:-1],
+            model_override=model_override,
+        )
         s["turn"] = turn.model_dump()
+        s["parser_used"] = parser_used
+        s["token_usage"] = usage
         constraints = dict(s.get("constraints", {}))
         if turn.max_price_paise is not None:
             constraints["max_price_paise"] = turn.max_price_paise

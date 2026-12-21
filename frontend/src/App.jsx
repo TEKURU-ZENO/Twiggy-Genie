@@ -70,6 +70,7 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [sessionId, setSessionId] = useState(null);
   const [stage, setStage] = useState("browse");
+  const [lastParser, setLastParser] = useState("keywords");
   const [pendingConf, setPendingConf] = useState(null);
   const [highValueAck, setHighValueAck] = useState(false);
   const [cart, setCart] = useState({ items: [], total_rs: 0, item_count: 0 });
@@ -174,6 +175,7 @@ export default function App() {
       const res = await api.chat(trimmed, sessionId);
       setSessionId(res.session_id);
       setStage(res.stage);
+      setLastParser(res.parser_used || "keywords");
       setPendingConf(res.pending_confirmation_id);
       setHighValueAck(Boolean(res.requires_high_value_ack));
       setCart(res.cart || { items: [], total_rs: 0, item_count: 0 });
@@ -329,6 +331,9 @@ export default function App() {
                   <code className="rounded bg-slate-100 px-2 py-0.5 font-mono text-xs text-brand-700">
                     {stage}
                   </code>
+                  <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-[11px] text-slate-500">
+                    parser: {lastParser}
+                  </span>
                   {highValueAck && <Badge ok={false}>High-value (&gt;₹2,000) double-confirm</Badge>}
                 </div>
                 {user && (

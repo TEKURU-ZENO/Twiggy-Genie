@@ -466,12 +466,15 @@ def create_app() -> FastAPI:
     @app.post("/api/chat", response_model=ChatMessageResponse)
     async def api_chat(
         payload: ChatMessageRequest,
+        authorization: Optional[str] = Header(default=None),
         user: User = Depends(get_current_user),
     ):
+        raw_tok = authorization[7:].strip() if authorization and authorization.lower().startswith("bearer ") else None
         state = await run_genie_turn(
             user_id=user.id,
             message=payload.message,
             session_id=payload.session_id,
+            auth_token=raw_tok,
         )
         cart_raw = state.get("cart_snapshot") or {}
         cart_out = CartOut(**cart_raw) if cart_raw else CartOut()
@@ -484,6 +487,8 @@ def create_app() -> FastAPI:
             requires_high_value_ack=bool(state.get("requires_high_value_ack")),
             tool_trace=[ToolTraceEntry(**t) for t in state.get("tool_trace", [])],
             asked_clarifying_question=bool(state.get("asked_clarifying_question")),
+            parser_used=str(state.get("parser_used", "keywords")),
+            token_usage=dict(state.get("token_usage", {})),
             constraints=state.get("constraints", {}),
         )
 
