@@ -101,8 +101,9 @@ flowchart TD
     IN["User Turn (English / Hinglish)"] --> PARSE["node_parse: LLM structured TurnParse (fallback: keywords)"]
     PARSE --> CHECK["post_check_turn_parse: clamp qty 1..20, filter allergens, block LLM confirm"]
     CHECK --> ROUTE{"route_after_parse (pure Python)"}
-    ROUTE -->|"vague & !asked_once"| ASK["node_ask_clarify (max 1 in a row)"]
-    ROUTE -->|"concrete new request"| ACT["node_search_and_act -> provenance -> add_to_cart -> preview_order"]
+    ROUTE -->|"vague / bare yes outside awaiting_*"| ASK["node_ask_clarify (max 1 in a row)"]
+    ROUTE -->|"concrete new request"| ACT["node_search_and_act -> provenance -> add_to_cart -> preview_order (or awaiting_relax)"]
+    ROUTE -->|"keyword confirm in awaiting_relax"| RELAX["node_accept_relax -> add_to_cart -> preview_order (never place_order)"]
     ROUTE -->|"edit_qty / edit_swap"| EDIT["node_edit_cart (cart_snapshot, same restaurant) -> re-preview"]
     ROUTE -->|"keyword confirm in awaiting_*"| CONF["node_confirm_order -> place_order (2nd yes if > ₹2,000)"]
     ROUTE -->|"deny"| DENY["node_deny (clear pending_confirmation_id)"]
@@ -133,3 +134,17 @@ flowchart TD
 - **Integer paise everywhere**: Eliminates floating-point drift on GST (5%), delivery fees (₹40), budget caps, and the ₹2,000 high-value threshold.
 - **Stateless Streamable HTTP (`/mcp`)**: Every request authenticates independently with no sticky sessions, making restarts and horizontal scaling safe.
 - **Hybrid offline-first LLM design**: Every guardrail, confirmation, eval, and test runs deterministically with zero external API keys (`LLM_PROVIDER=deterministic`), while supporting Gemini/Groq/OpenAI keys via `.env`.
+
+## Deployed Layout (Production)
+
+```mermaid
+flowchart LR
+    V["Vercel (frontend/, Vite build)"] -->|"HTTPS REST + SSE (CORS_ORIGINS)"| R["Render (Docker, numInstances: 1, PORT=8000)"]
+    CD["Claude Desktop / Cursor / Judges"] -->|"HTTPS POST /mcp/ (Bearer token)"| R
+    R -->|"GENIE_TOOL_TRANSPORT=http (127.0.0.1:8000/mcp/)"| R
+    R -->|"asyncpg + ssl=require"| N[("Neon Postgres")]
+    R -.->|"in-process asyncio lifespan"| SIM["Order Simulator (1 instance only)"]
+```
+
+- `uvicorn` runs with `--proxy-headers --forwarded-allow-ips='*'` so Render forwards real caller IPs for the 30/min `/api/eval/token` rate limit.
+- `PORT=8000` is pinned in `render.yaml` so `MCP_SELF_URL` (`http://127.0.0.1:8000`) always matches the listening socket.

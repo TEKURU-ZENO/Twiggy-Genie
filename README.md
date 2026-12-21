@@ -66,13 +66,13 @@ Committed files:
 | Task success (mean ± sd) | **97.5% ± 0.0%** |
 | Constraint violations | **0** (target: 0) |
 | Clarify accuracy | **100.0%** |
-| Avg tool calls / task | 6.22 |
-| Latency p50 / p95 | 0.114s / 0.152s |
+| Avg tool calls / task | 6.28 |
+| Latency p50 / p95 | 0.115s / 0.147s |
 | Cost / task (deterministic mode) | ₹0.0000 / $0.000000 |
 
 #### Remaining Named Failure
 
-- `intent_01` (`clear_order`): `"Order something veg and spicy under 300 in 30 minutes"` — no order placed because Bengaluru's `18 km/h` speed constant + `1.3×` road factor + prep time exceeds the strict 30-minute ETA cap. Kept open intentionally rather than relaxing the ETA cap or faking speed.
+- `intent_01` (`clear_order`): `"Order something veg and spicy under 300 in 30 minutes"` — previously searched `"yes"` when no restaurant met the 30-min ETA cap. Fixed with a bare-`"yes"` guard and an `awaiting_relax` stage: Genie now offers the closest safe match (`~31 min`), and the first `"yes"` adds + calls `preview_order` (`awaiting_confirm`) **without** bypassing the confirmation gate. It remains counted as no order placed in the 1-followup scripted eval because a second explicit `"yes"` is still required before `place_order`.
 
 ### 21-Task Adversarial HTTP MCP Trap Suite
 
