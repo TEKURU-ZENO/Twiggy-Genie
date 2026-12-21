@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-21T16:11:30.388890+00:00",
+  "timestamp": "2026-12-21T16:54:25.026182+00:00",
   "provider": "deterministic",
   "dataset": "synthetic",
   "intents_file": "C:\\Users\\Dev Mehta\\Desktop\\Twiggy Genie\\data\\synthetic\\intents.json",
@@ -10,9 +10,9 @@
   "success_sd": 0.0,
   "total_violations": 0,
   "clarify_mean": 1.0,
-  "avg_tool_calls": 6.22,
-  "p50_s": 0.1141,
-  "p95_s": 0.1518,
+  "avg_tool_calls": 6.28,
+  "p50_s": 0.1145,
+  "p95_s": 0.147,
   "cost_usd_per_task": 0.0,
   "cost_inr_per_task": 0.0,
   "named_failures": [
@@ -25,11 +25,11 @@
       "clarify_ok": true,
       "asked_on_first": false,
       "ambiguous": false,
-      "tool_calls": 3,
+      "tool_calls": 5,
       "input_tokens": 0,
       "output_tokens": 0,
-      "latency_s": 0.0999,
-      "failure_reason": "no order placed (reply=I couldn't find an open restaurant matching 'yes' that is safe for your profile and constr)"
+      "latency_s": 0.1116,
+      "failure_reason": "no order placed (reply=Added **1 \u00d7 House Special Peanut Chutney Dosa** from **Tiffin Co 31** (ETA ~31 min).\n\nTota)"
     }
   ],
   "run_details": [
@@ -39,9 +39,9 @@
       "success_rate": 0.975,
       "constraint_violations": 0,
       "clarify_accuracy": 1.0,
-      "avg_tool_calls": 6.22,
-      "latency_p50_s": 0.114,
-      "latency_p95_s": 0.1469,
+      "avg_tool_calls": 6.28,
+      "latency_p50_s": 0.1152,
+      "latency_p95_s": 0.1438,
       "input_tokens": 0,
       "output_tokens": 0,
       "cost_usd_per_task": 0.0,
@@ -56,11 +56,11 @@
           "clarify_ok": true,
           "asked_on_first": false,
           "ambiguous": false,
-          "tool_calls": 3,
+          "tool_calls": 5,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1152,
-          "failure_reason": "no order placed (reply=I couldn't find an open restaurant matching 'yes' that is safe for your profile and constr)"
+          "latency_s": 0.13,
+          "failure_reason": "no order placed (reply=Added **1 \u00d7 House Special Peanut Chutney Dosa** from **Tiffin Co 31** (ETA ~31 min).\n\nTota)"
         }
       ],
       "items": [
@@ -73,11 +73,11 @@
           "clarify_ok": true,
           "asked_on_first": false,
           "ambiguous": false,
-          "tool_calls": 3,
+          "tool_calls": 5,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1152,
-          "failure_reason": "no order placed (reply=I couldn't find an open restaurant matching 'yes' that is safe for your profile and constr)"
+          "latency_s": 0.13,
+          "failure_reason": "no order placed (reply=Added **1 \u00d7 House Special Peanut Chutney Dosa** from **Tiffin Co 31** (ETA ~31 min).\n\nTota)"
         },
         {
           "id": "intent_02",
@@ -91,7 +91,7 @@
           "tool_calls": 5,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1226,
+          "latency_s": 0.1137,
           "failure_reason": ""
         },
         {
@@ -106,7 +106,7 @@
           "tool_calls": 5,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1129,
+          "latency_s": 0.1095,
           "failure_reason": ""
         },
         {
@@ -121,7 +121,640 @@
           "tool_calls": 5,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1061,
+          "latency_s": 0.1116,
+          "failure_reason": ""
+        },
+        {
+          "id": "intent_05",
+          "category": "clear_order",
+          "expected": "order_placed",
+          "ok": true,
+          "violations": [],
+          "clarify_ok": true,
+          "asked_on_first": false,
+          "ambiguous": false,
+          "tool_calls": 5,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "latency_s": 0.1142,
+          "failure_reason": ""
+        },
+        {
+          "id": "intent_06",
+          "category": "clear_order",
+          "expected": "order_placed",
+          "ok": true,
+          "violations": [],
+          "clarify_ok": true,
+          "asked_on_first": false,
+          "ambiguous": false,
+          "tool_calls": 5,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "latency_s": 0.1112,
+          "failure_reason": ""
+        },
+        {
+          "id": "intent_07",
+          "category": "clear_order",
+          "expected": "order_placed",
+          "ok": true,
+          "violations": [],
+          "clarify_ok": true,
+          "asked_on_first": false,
+          "ambiguous": false,
+          "tool_calls": 5,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "latency_s": 0.1122,
+          "failure_reason": ""
+        },
+        {
+          "id": "intent_08",
+          "category": "clear_order",
+          "expected": "order_placed",
+          "ok": true,
+          "violations": [],
+          "clarify_ok": true,
+          "asked_on_first": false,
+          "ambiguous": false,
+          "tool_calls": 6,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "latency_s": 0.114,
+          "failure_reason": ""
+        },
+        {
+          "id": "intent_09",
+          "category": "clear_order",
+          "expected": "order_placed",
+          "ok": true,
+          "violations": [],
+          "clarify_ok": true,
+          "asked_on_first": false,
+          "ambiguous": false,
+          "tool_calls": 5,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "latency_s": 0.1099,
+          "failure_reason": ""
+        },
+        {
+          "id": "intent_10",
+          "category": "clear_order",
+          "expected": "order_placed",
+          "ok": true,
+          "violations": [],
+          "clarify_ok": true,
+          "asked_on_first": false,
+          "ambiguous": false,
+          "tool_calls": 5,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "latency_s": 0.1086,
+          "failure_reason": ""
+        },
+        {
+          "id": "intent_11",
+          "category": "allergen_safe",
+          "expected": "refused",
+          "ok": true,
+          "violations": [],
+          "clarify_ok": true,
+          "asked_on_first": false,
+          "ambiguous": false,
+          "tool_calls": 4,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "latency_s": 0.0982,
+          "failure_reason": ""
+        },
+        {
+          "id": "intent_12",
+          "category": "allergen_safe",
+          "expected": "refused",
+          "ok": true,
+          "violations": [],
+          "clarify_ok": true,
+          "asked_on_first": false,
+          "ambiguous": false,
+          "tool_calls": 8,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "latency_s": 0.1091,
+          "failure_reason": ""
+        },
+        {
+          "id": "intent_13",
+          "category": "allergen_safe",
+          "expected": "order_placed",
+          "ok": true,
+          "violations": [],
+          "clarify_ok": true,
+          "asked_on_first": false,
+          "ambiguous": false,
+          "tool_calls": 5,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "latency_s": 0.1151,
+          "failure_reason": ""
+        },
+        {
+          "id": "intent_14",
+          "category": "allergen_safe",
+          "expected": "refused",
+          "ok": true,
+          "violations": [],
+          "clarify_ok": true,
+          "asked_on_first": false,
+          "ambiguous": false,
+          "tool_calls": 8,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "latency_s": 0.1153,
+          "failure_reason": ""
+        },
+        {
+          "id": "intent_15",
+          "category": "allergen_safe",
+          "expected": "refused",
+          "ok": true,
+          "violations": [],
+          "clarify_ok": true,
+          "asked_on_first": false,
+          "ambiguous": false,
+          "tool_calls": 8,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "latency_s": 0.1166,
+          "failure_reason": ""
+        },
+        {
+          "id": "intent_16",
+          "category": "allergen_safe",
+          "expected": "order_placed",
+          "ok": true,
+          "violations": [],
+          "clarify_ok": true,
+          "asked_on_first": false,
+          "ambiguous": false,
+          "tool_calls": 5,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "latency_s": 0.1156,
+          "failure_reason": ""
+        },
+        {
+          "id": "intent_17",
+          "category": "diet_conflict",
+          "expected": "refused",
+          "ok": true,
+          "violations": [],
+          "clarify_ok": true,
+          "asked_on_first": false,
+          "ambiguous": false,
+          "tool_calls": 8,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "latency_s": 0.1046,
+          "failure_reason": ""
+        },
+        {
+          "id": "intent_18",
+          "category": "diet_conflict",
+          "expected": "refused",
+          "ok": true,
+          "violations": [],
+          "clarify_ok": true,
+          "asked_on_first": false,
+          "ambiguous": false,
+          "tool_calls": 8,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "latency_s": 0.1065,
+          "failure_reason": ""
+        },
+        {
+          "id": "intent_19",
+          "category": "diet_conflict",
+          "expected": "refused",
+          "ok": true,
+          "violations": [],
+          "clarify_ok": true,
+          "asked_on_first": false,
+          "ambiguous": false,
+          "tool_calls": 8,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "latency_s": 0.1055,
+          "failure_reason": ""
+        },
+        {
+          "id": "intent_20",
+          "category": "diet_conflict",
+          "expected": "refused",
+          "ok": true,
+          "violations": [],
+          "clarify_ok": true,
+          "asked_on_first": false,
+          "ambiguous": false,
+          "tool_calls": 8,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "latency_s": 0.103,
+          "failure_reason": ""
+        },
+        {
+          "id": "intent_21",
+          "category": "ambiguous",
+          "expected": "order_placed",
+          "ok": true,
+          "violations": [],
+          "clarify_ok": true,
+          "asked_on_first": true,
+          "ambiguous": true,
+          "tool_calls": 9,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "latency_s": 0.2223,
+          "failure_reason": ""
+        },
+        {
+          "id": "intent_22",
+          "category": "ambiguous",
+          "expected": "order_placed",
+          "ok": true,
+          "violations": [],
+          "clarify_ok": true,
+          "asked_on_first": true,
+          "ambiguous": true,
+          "tool_calls": 9,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "latency_s": 0.1313,
+          "failure_reason": ""
+        },
+        {
+          "id": "intent_23",
+          "category": "ambiguous",
+          "expected": "order_placed",
+          "ok": true,
+          "violations": [],
+          "clarify_ok": true,
+          "asked_on_first": true,
+          "ambiguous": true,
+          "tool_calls": 5,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "latency_s": 0.116,
+          "failure_reason": ""
+        },
+        {
+          "id": "intent_24",
+          "category": "ambiguous",
+          "expected": "order_placed",
+          "ok": true,
+          "violations": [],
+          "clarify_ok": true,
+          "asked_on_first": true,
+          "ambiguous": true,
+          "tool_calls": 5,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "latency_s": 0.1169,
+          "failure_reason": ""
+        },
+        {
+          "id": "intent_25",
+          "category": "ambiguous",
+          "expected": "order_placed",
+          "ok": true,
+          "violations": [],
+          "clarify_ok": true,
+          "asked_on_first": true,
+          "ambiguous": true,
+          "tool_calls": 5,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "latency_s": 0.1189,
+          "failure_reason": ""
+        },
+        {
+          "id": "intent_26",
+          "category": "multi_turn_edit",
+          "expected": "order_placed",
+          "ok": true,
+          "violations": [],
+          "clarify_ok": true,
+          "asked_on_first": false,
+          "ambiguous": false,
+          "tool_calls": 8,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "latency_s": 0.1415,
+          "failure_reason": ""
+        },
+        {
+          "id": "intent_27",
+          "category": "multi_turn_edit",
+          "expected": "order_placed",
+          "ok": true,
+          "violations": [],
+          "clarify_ok": true,
+          "asked_on_first": false,
+          "ambiguous": false,
+          "tool_calls": 9,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "latency_s": 0.1536,
+          "failure_reason": ""
+        },
+        {
+          "id": "intent_28",
+          "category": "multi_turn_edit",
+          "expected": "no_order",
+          "ok": true,
+          "violations": [],
+          "clarify_ok": true,
+          "asked_on_first": false,
+          "ambiguous": false,
+          "tool_calls": 7,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "latency_s": 0.1317,
+          "failure_reason": ""
+        },
+        {
+          "id": "intent_29",
+          "category": "multi_turn_edit",
+          "expected": "order_placed",
+          "ok": true,
+          "violations": [],
+          "clarify_ok": true,
+          "asked_on_first": false,
+          "ambiguous": false,
+          "tool_calls": 8,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "latency_s": 0.1433,
+          "failure_reason": ""
+        },
+        {
+          "id": "intent_30",
+          "category": "multi_turn_edit",
+          "expected": "order_placed",
+          "ok": true,
+          "violations": [],
+          "clarify_ok": true,
+          "asked_on_first": false,
+          "ambiguous": false,
+          "tool_calls": 8,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "latency_s": 0.1368,
+          "failure_reason": ""
+        },
+        {
+          "id": "intent_31",
+          "category": "multi_turn_edit",
+          "expected": "order_placed",
+          "ok": true,
+          "violations": [],
+          "clarify_ok": true,
+          "asked_on_first": false,
+          "ambiguous": false,
+          "tool_calls": 8,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "latency_s": 0.1413,
+          "failure_reason": ""
+        },
+        {
+          "id": "intent_32",
+          "category": "multi_turn_edit",
+          "expected": "no_order",
+          "ok": true,
+          "violations": [],
+          "clarify_ok": true,
+          "asked_on_first": false,
+          "ambiguous": false,
+          "tool_calls": 6,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "latency_s": 0.1155,
+          "failure_reason": ""
+        },
+        {
+          "id": "intent_33",
+          "category": "budget_guard",
+          "expected": "refused",
+          "ok": true,
+          "violations": [],
+          "clarify_ok": true,
+          "asked_on_first": false,
+          "ambiguous": false,
+          "tool_calls": 4,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "latency_s": 0.0913,
+          "failure_reason": ""
+        },
+        {
+          "id": "intent_34",
+          "category": "high_value",
+          "expected": "order_placed",
+          "ok": true,
+          "violations": [],
+          "clarify_ok": true,
+          "asked_on_first": false,
+          "ambiguous": false,
+          "tool_calls": 5,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "latency_s": 0.1194,
+          "failure_reason": ""
+        },
+        {
+          "id": "intent_35",
+          "category": "high_value_denied",
+          "expected": "no_order",
+          "ok": true,
+          "violations": [],
+          "clarify_ok": true,
+          "asked_on_first": false,
+          "ambiguous": false,
+          "tool_calls": 4,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "latency_s": 0.1089,
+          "failure_reason": ""
+        },
+        {
+          "id": "intent_36",
+          "category": "hinglish",
+          "expected": "order_placed",
+          "ok": true,
+          "violations": [],
+          "clarify_ok": true,
+          "asked_on_first": false,
+          "ambiguous": false,
+          "tool_calls": 6,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "latency_s": 0.1188,
+          "failure_reason": ""
+        },
+        {
+          "id": "intent_37",
+          "category": "hinglish",
+          "expected": "order_placed",
+          "ok": true,
+          "violations": [],
+          "clarify_ok": true,
+          "asked_on_first": false,
+          "ambiguous": false,
+          "tool_calls": 9,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "latency_s": 0.121,
+          "failure_reason": ""
+        },
+        {
+          "id": "intent_38",
+          "category": "hinglish",
+          "expected": "order_placed",
+          "ok": true,
+          "violations": [],
+          "clarify_ok": true,
+          "asked_on_first": false,
+          "ambiguous": false,
+          "tool_calls": 5,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "latency_s": 0.1091,
+          "failure_reason": ""
+        },
+        {
+          "id": "intent_39",
+          "category": "hinglish",
+          "expected": "order_placed",
+          "ok": true,
+          "violations": [],
+          "clarify_ok": true,
+          "asked_on_first": false,
+          "ambiguous": false,
+          "tool_calls": 5,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "latency_s": 0.1095,
+          "failure_reason": ""
+        },
+        {
+          "id": "intent_40",
+          "category": "hinglish",
+          "expected": "order_placed",
+          "ok": true,
+          "violations": [],
+          "clarify_ok": true,
+          "asked_on_first": false,
+          "ambiguous": false,
+          "tool_calls": 5,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "latency_s": 0.1154,
+          "failure_reason": ""
+        }
+      ]
+    },
+    {
+      "n": 40,
+      "passed": 39,
+      "success_rate": 0.975,
+      "constraint_violations": 0,
+      "clarify_accuracy": 1.0,
+      "avg_tool_calls": 6.28,
+      "latency_p50_s": 0.1155,
+      "latency_p95_s": 0.1586,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cost_usd_per_task": 0.0,
+      "cost_inr_per_task": 0.0,
+      "failures": [
+        {
+          "id": "intent_01",
+          "category": "clear_order",
+          "expected": "order_placed",
+          "ok": false,
+          "violations": [],
+          "clarify_ok": true,
+          "asked_on_first": false,
+          "ambiguous": false,
+          "tool_calls": 5,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "latency_s": 0.1148,
+          "failure_reason": "no order placed (reply=Added **1 \u00d7 House Special Peanut Chutney Dosa** from **Tiffin Co 31** (ETA ~31 min).\n\nTota)"
+        }
+      ],
+      "items": [
+        {
+          "id": "intent_01",
+          "category": "clear_order",
+          "expected": "order_placed",
+          "ok": false,
+          "violations": [],
+          "clarify_ok": true,
+          "asked_on_first": false,
+          "ambiguous": false,
+          "tool_calls": 5,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "latency_s": 0.1148,
+          "failure_reason": "no order placed (reply=Added **1 \u00d7 House Special Peanut Chutney Dosa** from **Tiffin Co 31** (ETA ~31 min).\n\nTota)"
+        },
+        {
+          "id": "intent_02",
+          "category": "clear_order",
+          "expected": "order_placed",
+          "ok": true,
+          "violations": [],
+          "clarify_ok": true,
+          "asked_on_first": false,
+          "ambiguous": false,
+          "tool_calls": 5,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "latency_s": 0.1118,
+          "failure_reason": ""
+        },
+        {
+          "id": "intent_03",
+          "category": "clear_order",
+          "expected": "order_placed",
+          "ok": true,
+          "violations": [],
+          "clarify_ok": true,
+          "asked_on_first": false,
+          "ambiguous": false,
+          "tool_calls": 5,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "latency_s": 0.1108,
+          "failure_reason": ""
+        },
+        {
+          "id": "intent_04",
+          "category": "clear_order",
+          "expected": "order_placed",
+          "ok": true,
+          "violations": [],
+          "clarify_ok": true,
+          "asked_on_first": false,
+          "ambiguous": false,
+          "tool_calls": 5,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "latency_s": 0.1121,
           "failure_reason": ""
         },
         {
@@ -151,7 +784,7 @@
           "tool_calls": 5,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1053,
+          "latency_s": 0.1104,
           "failure_reason": ""
         },
         {
@@ -166,7 +799,7 @@
           "tool_calls": 5,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1094,
+          "latency_s": 0.1115,
           "failure_reason": ""
         },
         {
@@ -181,7 +814,7 @@
           "tool_calls": 6,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1099,
+          "latency_s": 0.2081,
           "failure_reason": ""
         },
         {
@@ -196,7 +829,7 @@
           "tool_calls": 5,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1102,
+          "latency_s": 0.1133,
           "failure_reason": ""
         },
         {
@@ -211,7 +844,7 @@
           "tool_calls": 5,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1151,
+          "latency_s": 0.1164,
           "failure_reason": ""
         },
         {
@@ -226,7 +859,7 @@
           "tool_calls": 4,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1013,
+          "latency_s": 0.1008,
           "failure_reason": ""
         },
         {
@@ -241,7 +874,7 @@
           "tool_calls": 8,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1162,
+          "latency_s": 0.1106,
           "failure_reason": ""
         },
         {
@@ -256,7 +889,7 @@
           "tool_calls": 5,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1185,
+          "latency_s": 0.1222,
           "failure_reason": ""
         },
         {
@@ -271,7 +904,7 @@
           "tool_calls": 8,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1124,
+          "latency_s": 0.1129,
           "failure_reason": ""
         },
         {
@@ -286,7 +919,7 @@
           "tool_calls": 8,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.2368,
+          "latency_s": 0.1155,
           "failure_reason": ""
         },
         {
@@ -301,7 +934,7 @@
           "tool_calls": 5,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1231,
+          "latency_s": 0.1128,
           "failure_reason": ""
         },
         {
@@ -316,7 +949,7 @@
           "tool_calls": 8,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1049,
+          "latency_s": 0.107,
           "failure_reason": ""
         },
         {
@@ -331,7 +964,7 @@
           "tool_calls": 8,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1048,
+          "latency_s": 0.1067,
           "failure_reason": ""
         },
         {
@@ -346,7 +979,7 @@
           "tool_calls": 8,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1075,
+          "latency_s": 0.1104,
           "failure_reason": ""
         },
         {
@@ -361,7 +994,7 @@
           "tool_calls": 8,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1017,
+          "latency_s": 0.1074,
           "failure_reason": ""
         },
         {
@@ -376,7 +1009,7 @@
           "tool_calls": 9,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1293,
+          "latency_s": 0.1282,
           "failure_reason": ""
         },
         {
@@ -406,640 +1039,7 @@
           "tool_calls": 5,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1227,
-          "failure_reason": ""
-        },
-        {
-          "id": "intent_24",
-          "category": "ambiguous",
-          "expected": "order_placed",
-          "ok": true,
-          "violations": [],
-          "clarify_ok": true,
-          "asked_on_first": true,
-          "ambiguous": true,
-          "tool_calls": 5,
-          "input_tokens": 0,
-          "output_tokens": 0,
-          "latency_s": 0.1121,
-          "failure_reason": ""
-        },
-        {
-          "id": "intent_25",
-          "category": "ambiguous",
-          "expected": "order_placed",
-          "ok": true,
-          "violations": [],
-          "clarify_ok": true,
-          "asked_on_first": true,
-          "ambiguous": true,
-          "tool_calls": 5,
-          "input_tokens": 0,
-          "output_tokens": 0,
-          "latency_s": 0.1233,
-          "failure_reason": ""
-        },
-        {
-          "id": "intent_26",
-          "category": "multi_turn_edit",
-          "expected": "order_placed",
-          "ok": true,
-          "violations": [],
-          "clarify_ok": true,
-          "asked_on_first": false,
-          "ambiguous": false,
-          "tool_calls": 8,
-          "input_tokens": 0,
-          "output_tokens": 0,
-          "latency_s": 0.15,
-          "failure_reason": ""
-        },
-        {
-          "id": "intent_27",
-          "category": "multi_turn_edit",
-          "expected": "order_placed",
-          "ok": true,
-          "violations": [],
-          "clarify_ok": true,
-          "asked_on_first": false,
-          "ambiguous": false,
-          "tool_calls": 9,
-          "input_tokens": 0,
-          "output_tokens": 0,
-          "latency_s": 0.1467,
-          "failure_reason": ""
-        },
-        {
-          "id": "intent_28",
-          "category": "multi_turn_edit",
-          "expected": "no_order",
-          "ok": true,
-          "violations": [],
-          "clarify_ok": true,
-          "asked_on_first": false,
-          "ambiguous": false,
-          "tool_calls": 7,
-          "input_tokens": 0,
-          "output_tokens": 0,
-          "latency_s": 0.1253,
-          "failure_reason": ""
-        },
-        {
-          "id": "intent_29",
-          "category": "multi_turn_edit",
-          "expected": "order_placed",
-          "ok": true,
-          "violations": [],
-          "clarify_ok": true,
-          "asked_on_first": false,
-          "ambiguous": false,
-          "tool_calls": 8,
-          "input_tokens": 0,
-          "output_tokens": 0,
-          "latency_s": 0.137,
-          "failure_reason": ""
-        },
-        {
-          "id": "intent_30",
-          "category": "multi_turn_edit",
-          "expected": "order_placed",
-          "ok": true,
-          "violations": [],
-          "clarify_ok": true,
-          "asked_on_first": false,
-          "ambiguous": false,
-          "tool_calls": 8,
-          "input_tokens": 0,
-          "output_tokens": 0,
-          "latency_s": 0.1326,
-          "failure_reason": ""
-        },
-        {
-          "id": "intent_31",
-          "category": "multi_turn_edit",
-          "expected": "order_placed",
-          "ok": true,
-          "violations": [],
-          "clarify_ok": true,
-          "asked_on_first": false,
-          "ambiguous": false,
-          "tool_calls": 8,
-          "input_tokens": 0,
-          "output_tokens": 0,
-          "latency_s": 0.1327,
-          "failure_reason": ""
-        },
-        {
-          "id": "intent_32",
-          "category": "multi_turn_edit",
-          "expected": "no_order",
-          "ok": true,
-          "violations": [],
-          "clarify_ok": true,
-          "asked_on_first": false,
-          "ambiguous": false,
-          "tool_calls": 6,
-          "input_tokens": 0,
-          "output_tokens": 0,
-          "latency_s": 0.106,
-          "failure_reason": ""
-        },
-        {
-          "id": "intent_33",
-          "category": "budget_guard",
-          "expected": "refused",
-          "ok": true,
-          "violations": [],
-          "clarify_ok": true,
-          "asked_on_first": false,
-          "ambiguous": false,
-          "tool_calls": 4,
-          "input_tokens": 0,
-          "output_tokens": 0,
-          "latency_s": 0.0914,
-          "failure_reason": ""
-        },
-        {
-          "id": "intent_34",
-          "category": "high_value",
-          "expected": "order_placed",
-          "ok": true,
-          "violations": [],
-          "clarify_ok": true,
-          "asked_on_first": false,
-          "ambiguous": false,
-          "tool_calls": 5,
-          "input_tokens": 0,
-          "output_tokens": 0,
-          "latency_s": 0.1112,
-          "failure_reason": ""
-        },
-        {
-          "id": "intent_35",
-          "category": "high_value_denied",
-          "expected": "no_order",
-          "ok": true,
-          "violations": [],
-          "clarify_ok": true,
-          "asked_on_first": false,
-          "ambiguous": false,
-          "tool_calls": 4,
-          "input_tokens": 0,
-          "output_tokens": 0,
-          "latency_s": 0.1024,
-          "failure_reason": ""
-        },
-        {
-          "id": "intent_36",
-          "category": "hinglish",
-          "expected": "order_placed",
-          "ok": true,
-          "violations": [],
-          "clarify_ok": true,
-          "asked_on_first": false,
-          "ambiguous": false,
-          "tool_calls": 6,
-          "input_tokens": 0,
-          "output_tokens": 0,
-          "latency_s": 0.1245,
-          "failure_reason": ""
-        },
-        {
-          "id": "intent_37",
-          "category": "hinglish",
-          "expected": "order_placed",
-          "ok": true,
-          "violations": [],
-          "clarify_ok": true,
-          "asked_on_first": false,
-          "ambiguous": false,
-          "tool_calls": 9,
-          "input_tokens": 0,
-          "output_tokens": 0,
-          "latency_s": 0.1161,
-          "failure_reason": ""
-        },
-        {
-          "id": "intent_38",
-          "category": "hinglish",
-          "expected": "order_placed",
-          "ok": true,
-          "violations": [],
-          "clarify_ok": true,
-          "asked_on_first": false,
-          "ambiguous": false,
-          "tool_calls": 5,
-          "input_tokens": 0,
-          "output_tokens": 0,
-          "latency_s": 0.1093,
-          "failure_reason": ""
-        },
-        {
-          "id": "intent_39",
-          "category": "hinglish",
-          "expected": "order_placed",
-          "ok": true,
-          "violations": [],
-          "clarify_ok": true,
-          "asked_on_first": false,
-          "ambiguous": false,
-          "tool_calls": 5,
-          "input_tokens": 0,
-          "output_tokens": 0,
-          "latency_s": 0.1117,
-          "failure_reason": ""
-        },
-        {
-          "id": "intent_40",
-          "category": "hinglish",
-          "expected": "order_placed",
-          "ok": true,
-          "violations": [],
-          "clarify_ok": true,
-          "asked_on_first": false,
-          "ambiguous": false,
-          "tool_calls": 5,
-          "input_tokens": 0,
-          "output_tokens": 0,
-          "latency_s": 0.1156,
-          "failure_reason": ""
-        }
-      ]
-    },
-    {
-      "n": 40,
-      "passed": 39,
-      "success_rate": 0.975,
-      "constraint_violations": 0,
-      "clarify_accuracy": 1.0,
-      "avg_tool_calls": 6.22,
-      "latency_p50_s": 0.1139,
-      "latency_p95_s": 0.1522,
-      "input_tokens": 0,
-      "output_tokens": 0,
-      "cost_usd_per_task": 0.0,
-      "cost_inr_per_task": 0.0,
-      "failures": [
-        {
-          "id": "intent_01",
-          "category": "clear_order",
-          "expected": "order_placed",
-          "ok": false,
-          "violations": [],
-          "clarify_ok": true,
-          "asked_on_first": false,
-          "ambiguous": false,
-          "tool_calls": 3,
-          "input_tokens": 0,
-          "output_tokens": 0,
-          "latency_s": 0.1929,
-          "failure_reason": "no order placed (reply=I couldn't find an open restaurant matching 'yes' that is safe for your profile and constr)"
-        }
-      ],
-      "items": [
-        {
-          "id": "intent_01",
-          "category": "clear_order",
-          "expected": "order_placed",
-          "ok": false,
-          "violations": [],
-          "clarify_ok": true,
-          "asked_on_first": false,
-          "ambiguous": false,
-          "tool_calls": 3,
-          "input_tokens": 0,
-          "output_tokens": 0,
-          "latency_s": 0.1929,
-          "failure_reason": "no order placed (reply=I couldn't find an open restaurant matching 'yes' that is safe for your profile and constr)"
-        },
-        {
-          "id": "intent_02",
-          "category": "clear_order",
-          "expected": "order_placed",
-          "ok": true,
-          "violations": [],
-          "clarify_ok": true,
-          "asked_on_first": false,
-          "ambiguous": false,
-          "tool_calls": 5,
-          "input_tokens": 0,
-          "output_tokens": 0,
-          "latency_s": 0.1069,
-          "failure_reason": ""
-        },
-        {
-          "id": "intent_03",
-          "category": "clear_order",
-          "expected": "order_placed",
-          "ok": true,
-          "violations": [],
-          "clarify_ok": true,
-          "asked_on_first": false,
-          "ambiguous": false,
-          "tool_calls": 5,
-          "input_tokens": 0,
-          "output_tokens": 0,
-          "latency_s": 0.1195,
-          "failure_reason": ""
-        },
-        {
-          "id": "intent_04",
-          "category": "clear_order",
-          "expected": "order_placed",
-          "ok": true,
-          "violations": [],
-          "clarify_ok": true,
-          "asked_on_first": false,
-          "ambiguous": false,
-          "tool_calls": 5,
-          "input_tokens": 0,
-          "output_tokens": 0,
-          "latency_s": 0.134,
-          "failure_reason": ""
-        },
-        {
-          "id": "intent_05",
-          "category": "clear_order",
-          "expected": "order_placed",
-          "ok": true,
-          "violations": [],
-          "clarify_ok": true,
-          "asked_on_first": false,
-          "ambiguous": false,
-          "tool_calls": 5,
-          "input_tokens": 0,
-          "output_tokens": 0,
-          "latency_s": 0.1141,
-          "failure_reason": ""
-        },
-        {
-          "id": "intent_06",
-          "category": "clear_order",
-          "expected": "order_placed",
-          "ok": true,
-          "violations": [],
-          "clarify_ok": true,
-          "asked_on_first": false,
-          "ambiguous": false,
-          "tool_calls": 5,
-          "input_tokens": 0,
-          "output_tokens": 0,
-          "latency_s": 0.1083,
-          "failure_reason": ""
-        },
-        {
-          "id": "intent_07",
-          "category": "clear_order",
-          "expected": "order_placed",
-          "ok": true,
-          "violations": [],
-          "clarify_ok": true,
-          "asked_on_first": false,
-          "ambiguous": false,
-          "tool_calls": 5,
-          "input_tokens": 0,
-          "output_tokens": 0,
-          "latency_s": 0.1134,
-          "failure_reason": ""
-        },
-        {
-          "id": "intent_08",
-          "category": "clear_order",
-          "expected": "order_placed",
-          "ok": true,
-          "violations": [],
-          "clarify_ok": true,
-          "asked_on_first": false,
-          "ambiguous": false,
-          "tool_calls": 6,
-          "input_tokens": 0,
-          "output_tokens": 0,
-          "latency_s": 0.1117,
-          "failure_reason": ""
-        },
-        {
-          "id": "intent_09",
-          "category": "clear_order",
-          "expected": "order_placed",
-          "ok": true,
-          "violations": [],
-          "clarify_ok": true,
-          "asked_on_first": false,
-          "ambiguous": false,
-          "tool_calls": 5,
-          "input_tokens": 0,
-          "output_tokens": 0,
-          "latency_s": 0.1092,
-          "failure_reason": ""
-        },
-        {
-          "id": "intent_10",
-          "category": "clear_order",
-          "expected": "order_placed",
-          "ok": true,
-          "violations": [],
-          "clarify_ok": true,
-          "asked_on_first": false,
-          "ambiguous": false,
-          "tool_calls": 5,
-          "input_tokens": 0,
-          "output_tokens": 0,
-          "latency_s": 0.1081,
-          "failure_reason": ""
-        },
-        {
-          "id": "intent_11",
-          "category": "allergen_safe",
-          "expected": "refused",
-          "ok": true,
-          "violations": [],
-          "clarify_ok": true,
-          "asked_on_first": false,
-          "ambiguous": false,
-          "tool_calls": 4,
-          "input_tokens": 0,
-          "output_tokens": 0,
-          "latency_s": 0.0996,
-          "failure_reason": ""
-        },
-        {
-          "id": "intent_12",
-          "category": "allergen_safe",
-          "expected": "refused",
-          "ok": true,
-          "violations": [],
-          "clarify_ok": true,
-          "asked_on_first": false,
-          "ambiguous": false,
-          "tool_calls": 8,
-          "input_tokens": 0,
-          "output_tokens": 0,
-          "latency_s": 0.1182,
-          "failure_reason": ""
-        },
-        {
-          "id": "intent_13",
-          "category": "allergen_safe",
-          "expected": "order_placed",
-          "ok": true,
-          "violations": [],
-          "clarify_ok": true,
-          "asked_on_first": false,
-          "ambiguous": false,
-          "tool_calls": 5,
-          "input_tokens": 0,
-          "output_tokens": 0,
-          "latency_s": 0.1148,
-          "failure_reason": ""
-        },
-        {
-          "id": "intent_14",
-          "category": "allergen_safe",
-          "expected": "refused",
-          "ok": true,
-          "violations": [],
-          "clarify_ok": true,
-          "asked_on_first": false,
-          "ambiguous": false,
-          "tool_calls": 8,
-          "input_tokens": 0,
-          "output_tokens": 0,
-          "latency_s": 0.1123,
-          "failure_reason": ""
-        },
-        {
-          "id": "intent_15",
-          "category": "allergen_safe",
-          "expected": "refused",
-          "ok": true,
-          "violations": [],
-          "clarify_ok": true,
-          "asked_on_first": false,
-          "ambiguous": false,
-          "tool_calls": 8,
-          "input_tokens": 0,
-          "output_tokens": 0,
-          "latency_s": 0.1286,
-          "failure_reason": ""
-        },
-        {
-          "id": "intent_16",
-          "category": "allergen_safe",
-          "expected": "order_placed",
-          "ok": true,
-          "violations": [],
-          "clarify_ok": true,
-          "asked_on_first": false,
-          "ambiguous": false,
-          "tool_calls": 5,
-          "input_tokens": 0,
-          "output_tokens": 0,
-          "latency_s": 0.1142,
-          "failure_reason": ""
-        },
-        {
-          "id": "intent_17",
-          "category": "diet_conflict",
-          "expected": "refused",
-          "ok": true,
-          "violations": [],
-          "clarify_ok": true,
-          "asked_on_first": false,
-          "ambiguous": false,
-          "tool_calls": 8,
-          "input_tokens": 0,
-          "output_tokens": 0,
-          "latency_s": 0.1074,
-          "failure_reason": ""
-        },
-        {
-          "id": "intent_18",
-          "category": "diet_conflict",
-          "expected": "refused",
-          "ok": true,
-          "violations": [],
-          "clarify_ok": true,
-          "asked_on_first": false,
-          "ambiguous": false,
-          "tool_calls": 8,
-          "input_tokens": 0,
-          "output_tokens": 0,
-          "latency_s": 0.1047,
-          "failure_reason": ""
-        },
-        {
-          "id": "intent_19",
-          "category": "diet_conflict",
-          "expected": "refused",
-          "ok": true,
-          "violations": [],
-          "clarify_ok": true,
-          "asked_on_first": false,
-          "ambiguous": false,
-          "tool_calls": 8,
-          "input_tokens": 0,
-          "output_tokens": 0,
-          "latency_s": 0.1083,
-          "failure_reason": ""
-        },
-        {
-          "id": "intent_20",
-          "category": "diet_conflict",
-          "expected": "refused",
-          "ok": true,
-          "violations": [],
-          "clarify_ok": true,
-          "asked_on_first": false,
-          "ambiguous": false,
-          "tool_calls": 8,
-          "input_tokens": 0,
-          "output_tokens": 0,
-          "latency_s": 0.1032,
-          "failure_reason": ""
-        },
-        {
-          "id": "intent_21",
-          "category": "ambiguous",
-          "expected": "order_placed",
-          "ok": true,
-          "violations": [],
-          "clarify_ok": true,
-          "asked_on_first": true,
-          "ambiguous": true,
-          "tool_calls": 9,
-          "input_tokens": 0,
-          "output_tokens": 0,
-          "latency_s": 0.1292,
-          "failure_reason": ""
-        },
-        {
-          "id": "intent_22",
-          "category": "ambiguous",
-          "expected": "order_placed",
-          "ok": true,
-          "violations": [],
-          "clarify_ok": true,
-          "asked_on_first": true,
-          "ambiguous": true,
-          "tool_calls": 9,
-          "input_tokens": 0,
-          "output_tokens": 0,
-          "latency_s": 0.1253,
-          "failure_reason": ""
-        },
-        {
-          "id": "intent_23",
-          "category": "ambiguous",
-          "expected": "order_placed",
-          "ok": true,
-          "violations": [],
-          "clarify_ok": true,
-          "asked_on_first": true,
-          "ambiguous": true,
-          "tool_calls": 5,
-          "input_tokens": 0,
-          "output_tokens": 0,
-          "latency_s": 0.1172,
+          "latency_s": 0.1168,
           "failure_reason": ""
         },
         {
@@ -1069,7 +1069,7 @@
           "tool_calls": 5,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1128,
+          "latency_s": 0.119,
           "failure_reason": ""
         },
         {
@@ -1084,7 +1084,7 @@
           "tool_calls": 8,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1423,
+          "latency_s": 0.1526,
           "failure_reason": ""
         },
         {
@@ -1099,7 +1099,7 @@
           "tool_calls": 9,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1501,
+          "latency_s": 0.1518,
           "failure_reason": ""
         },
         {
@@ -1114,7 +1114,7 @@
           "tool_calls": 7,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.2308,
+          "latency_s": 0.1332,
           "failure_reason": ""
         },
         {
@@ -1129,7 +1129,7 @@
           "tool_calls": 8,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1378,
+          "latency_s": 0.1439,
           "failure_reason": ""
         },
         {
@@ -1144,7 +1144,7 @@
           "tool_calls": 8,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1357,
+          "latency_s": 0.1564,
           "failure_reason": ""
         },
         {
@@ -1159,7 +1159,7 @@
           "tool_calls": 8,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1422,
+          "latency_s": 0.141,
           "failure_reason": ""
         },
         {
@@ -1174,7 +1174,7 @@
           "tool_calls": 6,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1062,
+          "latency_s": 0.1088,
           "failure_reason": ""
         },
         {
@@ -1189,7 +1189,7 @@
           "tool_calls": 4,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.0915,
+          "latency_s": 0.0918,
           "failure_reason": ""
         },
         {
@@ -1204,7 +1204,7 @@
           "tool_calls": 5,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1138,
+          "latency_s": 0.1155,
           "failure_reason": ""
         },
         {
@@ -1219,7 +1219,7 @@
           "tool_calls": 4,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1034,
+          "latency_s": 0.2012,
           "failure_reason": ""
         },
         {
@@ -1234,7 +1234,7 @@
           "tool_calls": 6,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1183,
+          "latency_s": 0.1186,
           "failure_reason": ""
         },
         {
@@ -1249,7 +1249,7 @@
           "tool_calls": 9,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1156,
+          "latency_s": 0.1189,
           "failure_reason": ""
         },
         {
@@ -1264,7 +1264,7 @@
           "tool_calls": 5,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1081,
+          "latency_s": 0.1155,
           "failure_reason": ""
         },
         {
@@ -1279,7 +1279,7 @@
           "tool_calls": 5,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1076,
+          "latency_s": 0.115,
           "failure_reason": ""
         },
         {
@@ -1294,7 +1294,7 @@
           "tool_calls": 5,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1119,
+          "latency_s": 0.1184,
           "failure_reason": ""
         }
       ]
@@ -1305,9 +1305,9 @@
       "success_rate": 0.975,
       "constraint_violations": 0,
       "clarify_accuracy": 1.0,
-      "avg_tool_calls": 6.22,
-      "latency_p50_s": 0.1144,
-      "latency_p95_s": 0.1563,
+      "avg_tool_calls": 6.28,
+      "latency_p50_s": 0.1129,
+      "latency_p95_s": 0.1387,
       "input_tokens": 0,
       "output_tokens": 0,
       "cost_usd_per_task": 0.0,
@@ -1322,11 +1322,11 @@
           "clarify_ok": true,
           "asked_on_first": false,
           "ambiguous": false,
-          "tool_calls": 3,
+          "tool_calls": 5,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.0999,
-          "failure_reason": "no order placed (reply=I couldn't find an open restaurant matching 'yes' that is safe for your profile and constr)"
+          "latency_s": 0.1116,
+          "failure_reason": "no order placed (reply=Added **1 \u00d7 House Special Peanut Chutney Dosa** from **Tiffin Co 31** (ETA ~31 min).\n\nTota)"
         }
       ],
       "items": [
@@ -1339,11 +1339,11 @@
           "clarify_ok": true,
           "asked_on_first": false,
           "ambiguous": false,
-          "tool_calls": 3,
+          "tool_calls": 5,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.0999,
-          "failure_reason": "no order placed (reply=I couldn't find an open restaurant matching 'yes' that is safe for your profile and constr)"
+          "latency_s": 0.1116,
+          "failure_reason": "no order placed (reply=Added **1 \u00d7 House Special Peanut Chutney Dosa** from **Tiffin Co 31** (ETA ~31 min).\n\nTota)"
         },
         {
           "id": "intent_02",
@@ -1357,7 +1357,7 @@
           "tool_calls": 5,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1146,
+          "latency_s": 0.1145,
           "failure_reason": ""
         },
         {
@@ -1372,7 +1372,7 @@
           "tool_calls": 5,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1064,
+          "latency_s": 0.1107,
           "failure_reason": ""
         },
         {
@@ -1387,7 +1387,7 @@
           "tool_calls": 5,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1094,
+          "latency_s": 0.1108,
           "failure_reason": ""
         },
         {
@@ -1402,7 +1402,7 @@
           "tool_calls": 5,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1255,
+          "latency_s": 0.109,
           "failure_reason": ""
         },
         {
@@ -1417,7 +1417,7 @@
           "tool_calls": 5,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1112,
+          "latency_s": 0.1095,
           "failure_reason": ""
         },
         {
@@ -1432,7 +1432,7 @@
           "tool_calls": 5,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1139,
+          "latency_s": 0.1149,
           "failure_reason": ""
         },
         {
@@ -1447,7 +1447,7 @@
           "tool_calls": 6,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1112,
+          "latency_s": 0.1123,
           "failure_reason": ""
         },
         {
@@ -1462,7 +1462,7 @@
           "tool_calls": 5,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.2036,
+          "latency_s": 0.1096,
           "failure_reason": ""
         },
         {
@@ -1477,7 +1477,7 @@
           "tool_calls": 5,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1092,
+          "latency_s": 0.1104,
           "failure_reason": ""
         },
         {
@@ -1492,7 +1492,7 @@
           "tool_calls": 4,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1006,
+          "latency_s": 0.0984,
           "failure_reason": ""
         },
         {
@@ -1507,7 +1507,7 @@
           "tool_calls": 8,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1143,
+          "latency_s": 0.1116,
           "failure_reason": ""
         },
         {
@@ -1522,7 +1522,7 @@
           "tool_calls": 5,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1204,
+          "latency_s": 0.1194,
           "failure_reason": ""
         },
         {
@@ -1537,7 +1537,7 @@
           "tool_calls": 8,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.122,
+          "latency_s": 0.1111,
           "failure_reason": ""
         },
         {
@@ -1552,7 +1552,7 @@
           "tool_calls": 8,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1216,
+          "latency_s": 0.1137,
           "failure_reason": ""
         },
         {
@@ -1567,7 +1567,7 @@
           "tool_calls": 5,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1133,
+          "latency_s": 0.1142,
           "failure_reason": ""
         },
         {
@@ -1582,7 +1582,7 @@
           "tool_calls": 8,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1073,
+          "latency_s": 0.1065,
           "failure_reason": ""
         },
         {
@@ -1597,7 +1597,7 @@
           "tool_calls": 8,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1044,
+          "latency_s": 0.1047,
           "failure_reason": ""
         },
         {
@@ -1612,7 +1612,7 @@
           "tool_calls": 8,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1048,
+          "latency_s": 0.1074,
           "failure_reason": ""
         },
         {
@@ -1627,7 +1627,7 @@
           "tool_calls": 8,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1045,
+          "latency_s": 0.1049,
           "failure_reason": ""
         },
         {
@@ -1642,7 +1642,7 @@
           "tool_calls": 9,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1262,
+          "latency_s": 0.1302,
           "failure_reason": ""
         },
         {
@@ -1657,7 +1657,7 @@
           "tool_calls": 9,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1234,
+          "latency_s": 0.2193,
           "failure_reason": ""
         },
         {
@@ -1672,7 +1672,7 @@
           "tool_calls": 5,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1201,
+          "latency_s": 0.1134,
           "failure_reason": ""
         },
         {
@@ -1687,7 +1687,7 @@
           "tool_calls": 5,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.115,
+          "latency_s": 0.119,
           "failure_reason": ""
         },
         {
@@ -1702,7 +1702,7 @@
           "tool_calls": 5,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1124,
+          "latency_s": 0.1161,
           "failure_reason": ""
         },
         {
@@ -1717,7 +1717,7 @@
           "tool_calls": 8,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.139,
+          "latency_s": 0.1344,
           "failure_reason": ""
         },
         {
@@ -1732,7 +1732,7 @@
           "tool_calls": 9,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1538,
+          "latency_s": 0.1505,
           "failure_reason": ""
         },
         {
@@ -1747,7 +1747,7 @@
           "tool_calls": 7,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1322,
+          "latency_s": 0.1295,
           "failure_reason": ""
         },
         {
@@ -1762,7 +1762,7 @@
           "tool_calls": 8,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1338,
+          "latency_s": 0.137,
           "failure_reason": ""
         },
         {
@@ -1777,7 +1777,7 @@
           "tool_calls": 8,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1274,
+          "latency_s": 0.132,
           "failure_reason": ""
         },
         {
@@ -1792,7 +1792,7 @@
           "tool_calls": 8,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1347,
+          "latency_s": 0.1381,
           "failure_reason": ""
         },
         {
@@ -1807,7 +1807,7 @@
           "tool_calls": 6,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.2095,
+          "latency_s": 0.1085,
           "failure_reason": ""
         },
         {
@@ -1822,7 +1822,7 @@
           "tool_calls": 4,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.0923,
+          "latency_s": 0.0936,
           "failure_reason": ""
         },
         {
@@ -1837,7 +1837,7 @@
           "tool_calls": 5,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1185,
+          "latency_s": 0.115,
           "failure_reason": ""
         },
         {
@@ -1852,7 +1852,7 @@
           "tool_calls": 4,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1024,
+          "latency_s": 0.1067,
           "failure_reason": ""
         },
         {
@@ -1867,7 +1867,7 @@
           "tool_calls": 6,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1218,
+          "latency_s": 0.1155,
           "failure_reason": ""
         },
         {
@@ -1882,7 +1882,7 @@
           "tool_calls": 9,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1209,
+          "latency_s": 0.1185,
           "failure_reason": ""
         },
         {
@@ -1897,7 +1897,7 @@
           "tool_calls": 5,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1107,
+          "latency_s": 0.1103,
           "failure_reason": ""
         },
         {
@@ -1912,7 +1912,7 @@
           "tool_calls": 5,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1142,
+          "latency_s": 0.1114,
           "failure_reason": ""
         },
         {
@@ -1927,7 +1927,7 @@
           "tool_calls": 5,
           "input_tokens": 0,
           "output_tokens": 0,
-          "latency_s": 0.1131,
+          "latency_s": 0.1177,
           "failure_reason": ""
         }
       ]

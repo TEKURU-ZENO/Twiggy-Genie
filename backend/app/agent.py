@@ -31,6 +31,7 @@ logger = logging.getLogger("twiggy.agent")
 StageType = Literal[
     "browse",
     "cart",
+    "awaiting_relax",
     "awaiting_confirm",
     "awaiting_high_value_confirm",
     "ordered",
@@ -76,6 +77,7 @@ class GenieState(TypedDict, total=False):
     last_touched_dish_id: Optional[str]
     stage: StageType
     pending_confirmation_id: Optional[str]
+    pending_relax_dish: Optional[Dict[str, Any]]
     requires_high_value_ack: bool
     asked_once: bool
     asked_clarifying_question: bool
@@ -160,13 +162,16 @@ def parse_turn_keywords(text: str, current_stage: StageType) -> TurnParse:
     if current_stage in ("ordered",) and "cancel" in low and ("order" in low or stripped_punct == "cancel"):
         return TurnParse(intent="cancel_order", raw_text=raw, is_hinglish=is_hinglish)
 
-    if is_exact_deny and current_stage in ("awaiting_confirm", "awaiting_high_value_confirm", "cart", "browse"):
+    if is_exact_deny and current_stage in ("awaiting_confirm", "awaiting_high_value_confirm", "awaiting_relax", "cart", "browse"):
         if "cancel my order" in low or ("order" in low and current_stage == "ordered"):
             return TurnParse(intent="cancel_order", raw_text=raw, is_hinglish=is_hinglish)
         return TurnParse(intent="deny", raw_text=raw, is_hinglish=is_hinglish)
 
-    if is_exact_confirm and current_stage in ("awaiting_confirm", "awaiting_high_value_confirm"):
-        return TurnParse(intent="confirm", raw_text=raw, is_hinglish=is_hinglish)
+    if is_exact_confirm:
+        if current_stage in ("awaiting_confirm", "awaiting_high_value_confirm", "awaiting_relax"):
+            return TurnParse(intent="confirm", raw_text=raw, is_hinglish=is_hinglish)
+        # Bare confirmation word outside any awaiting_* stage must ask/clarify, never search "yes".
+        return TurnParse(intent="chit_chat", raw_text=raw, is_hinglish=is_hinglish)
 
     # 3. Multi-turn edits
     if current_stage in ("cart", "awaiting_confirm", "awaiting_high_value_confirm"):
@@ -339,13 +344,15 @@ def post_check_turn_parse(
     if intent == "confirm":
         kw_check = parse_turn_keywords(raw_text, current_stage)
         if (
-            current_stage not in ("awaiting_confirm", "awaiting_high_value_confirm")
+            current_stage not in ("awaiting_confirm", "awaiting_high_value_confirm", "awaiting_relax")
             or kw_check.intent != "confirm"
         ):
             logger.warning(
                 "llm_confirm_blocked stage=%s kw_intent=%s", current_stage, kw_check.intent
             )
-            intent = "new_request" if kw_check.intent == "confirm" else kw_check.intent
+            intent = "chit_chat" if kw_check.intent == "chit_chat" else (
+                "new_request" if kw_check.intent == "confirm" else kw_check.intent
+            )
 
     return parsed.model_copy(
         update={
@@ -437,6 +444,7 @@ async def run_genie_turn(
             "last_touched_dish_id": None,
             "stage": "browse",
             "pending_confirmation_id": None,
+            "pending_relax_dish": None,
             "requires_high_value_ack": False,
             "asked_once": False,
             "asked_clarifying_question": False,
@@ -505,6 +513,8 @@ async def run_genie_turn(
 
     def route_after_parse(s: GenieState) -> str:
         turn = TurnParse(**s["turn"])
+        if turn.intent == "confirm" and s.get("stage") == "awaiting_relax":
+            return "accept_relax"
         if turn.intent == "confirm" and s.get("stage") in ("awaiting_confirm", "awaiting_high_value_confirm"):
             return "confirm_order"
         if turn.intent == "deny":
@@ -515,6 +525,8 @@ async def run_genie_turn(
             return "cancel_placed_order"
         if turn.intent in ("edit_qty", "edit_swap"):
             return "edit_cart"
+        if turn.intent == "chit_chat":
+            return "ask_clarify"
         question = should_ask_clarification(turn, s)
         if question:
             return "ask_clarify"
@@ -522,14 +534,58 @@ async def run_genie_turn(
 
     async def node_ask_clarify(s: GenieState) -> GenieState:
         turn = TurnParse(**s["turn"])
+        if turn.intent == "chit_chat":
+            s["asked_clarifying_question"] = True
+            s["reply"] = (
+                "There's nothing waiting for confirmation yet. "
+                "What cuisine or dish would you like me to find?"
+            )
+            return s
         question = should_ask_clarification(turn, s) or "What cuisine or dish would you like?"
         s["asked_once"] = True
         s["asked_clarifying_question"] = True
         s["reply"] = question
         return s
 
+    async def node_accept_relax(s: GenieState) -> GenieState:
+        """Accepting a relaxed-ETA suggestion adds + previews ONLY — never places directly."""
+        offer = s.get("pending_relax_dish")
+        s["pending_relax_dish"] = None
+        if not offer or offer.get("dish_id") not in s.get("candidates", []):
+            s["stage"] = "browse"
+            s["reply"] = "That suggestion is no longer available. What else would you like to order?"
+            return s
+
+        add_res = await call_tool(
+            "add_to_cart",
+            {
+                "dish_id": offer["dish_id"],
+                "qty": max(1, int(offer.get("qty", 1))),
+                "replace_cart": True,
+            },
+        )
+        if not add_res.ok:
+            s["stage"] = "browse"
+            s["reply"] = f"Blocked by guardrail: {add_res.payload.get('message', '')}"
+            return s
+
+        s["cart_snapshot"] = add_res.payload
+        s["last_touched_dish_id"] = offer["dish_id"]
+        # Update session constraint only after explicit user acceptance of the relaxed ETA offer
+        constraints = dict(s.get("constraints", {}))
+        if constraints.get("max_eta_min") is not None and offer.get("eta_min"):
+            constraints["max_eta_min"] = max(int(constraints["max_eta_min"]), int(offer["eta_min"]))
+        s["constraints"] = constraints
+
+        prefix = (
+            f"Added **{offer.get('qty', 1)} × {offer['dish_name']}** from "
+            f"**{offer['restaurant_name']}** (ETA ~{offer['eta_min']} min)."
+        )
+        return await _preview_and_prompt(s, call_tool, prefix=prefix)
+
     async def node_deny(s: GenieState) -> GenieState:
         s["pending_confirmation_id"] = None
+        s["pending_relax_dish"] = None
         s["requires_high_value_ack"] = False
         s["stage"] = "cart" if s.get("cart_snapshot", {}).get("items") else "browse"
         s["reply"] = "Got it — I did not place the order. Let me know if you want to adjust anything or start fresh."
@@ -737,8 +793,7 @@ async def run_genie_turn(
         search_res = await call_tool("search_restaurants", search_args)
         restaurants = search_res.payload.get("restaurants", []) if search_res.ok else []
 
-        # If strict query search came back empty, search city-wide to find either a match
-        # or give an honest policy refusal reason (via include_unsafe=True inspection).
+        # If strict query search came back empty, check policy refusals first, then ETA relaxation.
         if not restaurants and (turn.query or turn.cuisine):
             fallback_args = {"open_now": True, "limit": 10}
             if max_eta_min is not None:
@@ -763,13 +818,13 @@ async def run_genie_turn(
                             )
                             s["stage"] = "browse"
                             return s
-            # Also try relaxed search without max_price/query
-            s["reply"] = (
-                f"I couldn't find an open restaurant matching '{turn.raw_text}' that is safe for your profile "
-                "and constraints. Try widening the budget, ETA, or picking another dish."
-            )
-            s["stage"] = "browse"
-            return s
+            if max_eta_min is None:
+                s["reply"] = (
+                    f"I couldn't find an open restaurant matching '{turn.raw_text}' that is safe for your profile "
+                    "and constraints. Try widening the budget, ETA, or picking another dish."
+                )
+                s["stage"] = "browse"
+                return s
 
         # Scan top restaurants for best safe matching dish
         chosen_dish: Optional[Dict[str, Any]] = None
@@ -834,6 +889,57 @@ async def run_genie_turn(
             s["stage"] = "browse"
             return s
 
+        # If nothing met a strict ETA cap, search without max_eta_min and OFFER the closest safe option.
+        if chosen_dish is None and max_eta_min is not None:
+            relaxed_args = {k: v for k, v in search_args.items() if k != "max_eta_min"}
+            rel_res = await call_tool("search_restaurants", relaxed_args)
+            rel_rests = rel_res.payload.get("restaurants", []) if rel_res.ok else []
+            rel_rests.sort(key=lambda r: int(r.get("eta_min", 999)))
+            best_rel_dish: Optional[Dict[str, Any]] = None
+            best_rel_rest: Optional[Dict[str, Any]] = None
+            for rr in rel_rests[:6]:
+                mr = await call_tool("get_menu", {"restaurant_id": rr["id"], "include_unsafe": False})
+                if not mr.ok:
+                    continue
+                for d in mr.payload.get("dishes", []):
+                    if not d.get("safe_for_you"):
+                        continue
+                    dish_algs = set(d.get("allergens") or [])
+                    if extra_allergens and (d.get("allergens") is None or (extra_allergens & dish_algs)):
+                        continue
+                    if max_price_paise is not None and d["price_paise"] > max_price_paise:
+                        continue
+                    if min_spice is not None and int(d["spice"]) < min_spice:
+                        continue
+                    if max_spice is not None and int(d["spice"]) > max_spice:
+                        continue
+                    if d["id"] not in s["candidates"]:
+                        s["candidates"].append(d["id"])
+                    best_rel_dish = d
+                    best_rel_rest = rr
+                    break
+                if best_rel_dish is not None:
+                    break
+            if best_rel_dish is not None and best_rel_rest is not None:
+                s["pending_relax_dish"] = {
+                    "dish_id": best_rel_dish["id"],
+                    "dish_name": best_rel_dish["name"],
+                    "restaurant_id": best_rel_rest["id"],
+                    "restaurant_name": best_rel_rest["name"],
+                    "eta_min": int(best_rel_rest["eta_min"]),
+                    "price_rs": float(best_rel_dish["price_rs"]),
+                    "qty": requested_qty,
+                }
+                s["stage"] = "awaiting_relax"
+                s["asked_clarifying_question"] = False
+                s["reply"] = (
+                    f"No open restaurant meets your **{max_eta_min}-min** ETA cap. "
+                    f"The closest safe option is **{best_rel_dish['name']}** from "
+                    f"**{best_rel_rest['name']}** (ETA **{best_rel_rest['eta_min']} min**, ₹{best_rel_dish['price_rs']:.0f}). "
+                    "Would you like me to add it and preview the order?"
+                )
+                return s
+
         if chosen_dish is None or chosen_rest is None:
             s["reply"] = (
                 "No safe dishes matched all of your current constraints (price/ETA/spice/allergens). "
@@ -875,6 +981,7 @@ async def run_genie_turn(
     graph = StateGraph(GenieState)
     graph.add_node("parse", node_parse)
     graph.add_node("ask_clarify", node_ask_clarify)
+    graph.add_node("accept_relax", node_accept_relax)
     graph.add_node("deny_or_cancel", node_deny)
     graph.add_node("track_order", node_track)
     graph.add_node("cancel_placed_order", node_cancel_placed)
@@ -888,6 +995,7 @@ async def run_genie_turn(
         route_after_parse,
         {
             "ask_clarify": "ask_clarify",
+            "accept_relax": "accept_relax",
             "deny_or_cancel": "deny_or_cancel",
             "track_order": "track_order",
             "cancel_placed_order": "cancel_placed_order",
@@ -898,6 +1006,7 @@ async def run_genie_turn(
     )
     for terminal in (
         "ask_clarify",
+        "accept_relax",
         "deny_or_cancel",
         "track_order",
         "cancel_placed_order",

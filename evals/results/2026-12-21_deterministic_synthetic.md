@@ -6,10 +6,12 @@
 | Task success (mean ± sd) | 97.5% ± 0.0% |
 | Constraint violations | 0 (target: 0) |
 | Clarify accuracy | 100.0% |
-| Avg tool calls / task | 6.22 |
-| Latency p50 / p95 | 0.114s / 0.152s |
+| Avg tool calls / task | 6.28 |
+| Latency p50 / p95 | 0.115s / 0.147s |
 | Cost / task | ₹0.0000 / $0.000000 |
 
 #### Named Failures
 
-- `intent_01` (clear_order): no order placed (reply=I couldn't find an open restaurant matching 'yes' that is safe for your profile and constr)
+- `intent_01` (clear_order): no order placed (reply=Added **1 × House Special Peanut Chutney Dosa** from **Tiffin Co 31** (ETA ~31 min).
+
+Tota)
