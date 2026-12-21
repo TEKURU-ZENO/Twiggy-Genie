@@ -20,7 +20,16 @@ from backend.app.models import Dish, Restaurant, User  # noqa: E402
 from backend.app.policy import infer_has_egg_from_name, normalize_allergens  # noqa: E402
 from sqlalchemy import select  # noqa: E402
 
-DATA_DIR = ROOT / "data"
+def resolve_data_dir(explicit: Optional[Path] = None) -> Path:
+    if explicit:
+        return explicit
+    official = ROOT / "data"
+    if (official / "restaurants.json").exists() and (official / "dishes.json").exists():
+        return official
+    return official / "synthetic"
+
+
+DATA_DIR = resolve_data_dir()
 
 
 def _parse_price_paise(d: Dict[str, Any]) -> int:
@@ -42,10 +51,16 @@ def _parse_allergens(d: Dict[str, Any]) -> Optional[List[str]]:
     return None
 
 
-async def seed_database(*, reset: bool = False, include_demo_users: bool = True) -> Dict[str, int]:
+async def seed_database(
+    *,
+    reset: bool = False,
+    include_demo_users: bool = True,
+    data_dir: Optional[Path] = None,
+) -> Dict[str, int]:
     await init_db()
-    restaurants_data = json.loads((DATA_DIR / "restaurants.json").read_text(encoding="utf-8"))
-    dishes_data = json.loads((DATA_DIR / "dishes.json").read_text(encoding="utf-8"))
+    target_dir = resolve_data_dir(data_dir)
+    restaurants_data = json.loads((target_dir / "restaurants.json").read_text(encoding="utf-8"))
+    dishes_data = json.loads((target_dir / "dishes.json").read_text(encoding="utf-8"))
 
     factory = get_session_factory()
     async with factory() as session:

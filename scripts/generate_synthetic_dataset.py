@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 ROOT = Path(__file__).resolve().parent.parent
-DATA_DIR = ROOT / "data"
+DATA_DIR = ROOT / "data" / "synthetic"
 
 CITIES: Dict[str, List[tuple[str, float, float]]] = {
     "bengaluru": [
