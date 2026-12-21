@@ -1,0 +1,38 @@
+services:
+  - type: web
+    name: twiggy-genie-api
+    runtime: docker
+    plan: starter # always-on single instance (simulator runs in-process; never scale >1)
+    numInstances: 1
+    healthCheckPath: /healthz
+    envVars:
+      - key: DATABASE_URL
+        sync: false # Neon Postgres URL: postgresql+asyncpg://user:pass@host/db?ssl=require
+      - key: ENV
+        value: production
+      - key: GENIE_TOOL_TRANSPORT
+        value: http
+      - key: MCP_SELF_URL
+        value: http://127.0.0.1:8000
+      - key: SIM_SPEED
+        value: "60"
+      - key: LLM_PROVIDER
+        value: gemini # deterministic | gemini | groq | openai
+      - key: LLM_MODEL
+        value: gemini-2.5-flash
+      - key: LLM_PARSER_MODEL
+        value: gemini-2.5-flash
+      - key: GOOGLE_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false # Set to your deployed Vercel frontend URL
+      - key: FLAG_HINGLISH
+        value: "true"
+      - key: FLAG_TIME_OF_DAY
+        value: "true"
+      - key: FLAG_VOICE
+        value: "false"
