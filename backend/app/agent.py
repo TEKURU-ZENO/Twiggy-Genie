@@ -1,0 +1,849 @@
+"""LangGraph-powered Genie agent with explicit code-level ask-or-act and confirmation gates.
+
+The graph enforces:
+1. Structured turn parsing into constraints + intent (supports English & Hinglish)
+2. Ask-or-act missing-slot gate in Python (never asks twice in a row)
+3. Provenance check: add_to_cart only touches dish_ids seen in tool results
+4. Multi-turn edits resolved against cart_snapshot (same restaurant swaps)
+5. Hard confirmation gate: only an explicit user `confirm` reaches `place_order`,
+   and orders > ₹2,000 require a second explicit `confirm` for `high_value_ack=True`.
+"""
+
+from __future__ import annotations
+
+import logging
+import re
+import uuid
+from typing import Any, Callable, Coroutine, Dict, List, Literal, Optional, TypedDict
+
+from langgraph.graph import END, START, StateGraph
+from pydantic import BaseModel, Field
+
+from backend.app.auth import reset_current_user_id, set_current_user_id
+from backend.app.config import get_settings
+from backend.app.mcp_server import TupleResult, execute_tool_direct
+from backend.app.policy import normalize_allergen
+
+logger = logging.getLogger("twiggy.agent")
+
+StageType = Literal[
+    "browse",
+    "cart",
+    "awaiting_confirm",
+    "awaiting_high_value_confirm",
+    "ordered",
+]
+
+IntentType = Literal[
+    "new_request",
+    "edit_qty",
+    "edit_swap",
+    "confirm",
+    "deny",
+    "track",
+    "cancel_order",
+    "chit_chat",
+]
+
+
+class TurnParse(BaseModel):
+    intent: IntentType = "new_request"
+    query: str = ""
+    cuisine: Optional[str] = None
+    max_price_paise: Optional[int] = None
+    max_eta_min: Optional[int] = None
+    min_spice: Optional[int] = None
+    max_spice: Optional[int] = None
+    qty: Optional[int] = None
+    extra_allergens: List[str] = Field(default_factory=list)
+    swap_target: Optional[str] = None
+    less_spicy: bool = False
+    is_hinglish: bool = False
+    raw_text: str = ""
+
+
+class GenieState(TypedDict, total=False):
+    session_id: str
+    user_id: str
+    messages: List[Dict[str, str]]
+    latest_input: str
+    turn: Dict[str, Any]
+    constraints: Dict[str, Any]
+    candidates: List[str]
+    cart_snapshot: Dict[str, Any]
+    last_touched_dish_id: Optional[str]
+    stage: StageType
+    pending_confirmation_id: Optional[str]
+    requires_high_value_ack: bool
+    asked_once: bool
+    asked_clarifying_question: bool
+    tool_trace: List[Dict[str, Any]]
+    reply: str
+    last_order_id: Optional[str]
+
+
+# In-memory session store (keyed by session_id -> GenieState)
+_SESSIONS: Dict[str, GenieState] = {}
+
+# Dish/cuisine keywords that make a request concrete enough to ACT without asking
+_CONCRETE_KEYWORDS = (
+    "dosa", "idli", "vada", "pongal", "upma", "poha", "omelette", "omelet", "bhurji",
+    "biryani", "pulao", "rice", "khichdi", "dal", "paneer", "chole", "bhature", "roti",
+    "naan", "thali", "chicken", "mutton", "prawn", "fish", "egg", "anda", "noodles",
+    "tofu", "pizza", "pasta", "penne", "puri", "chaat", "samosa", "bhel", "pav",
+    "salad", "bowl", "smoothie", "soda", "gulab", "jamun", "kulfi", "kaju", "katli",
+    "brownie", "cake", "curry", "north indian", "south indian", "chinese", "italian",
+    "street food", "healthy", "breakfast", "dessert", "jain", "satvik", "spicy",
+    "mild", "veg", "non-veg", "nonveg", "pepperoni", "margherita", "arrabbiata",
+    "pesto", "hakka", "schezwan", "makhani", "kadai", "tadka", "lababdar", "butter",
+    "kung pao", "paratha", "chilli", "family feast", "maharaja", "bucket", "platter",
+)
+
+_HINGLISH_QTY = {
+    "ek": 1, "one": 1, "single": 1,
+    "do": 2, "two": 2, "double": 2, "couple": 2,
+    "teen": 3, "three": 3,
+    "char": 4, "chaar": 4, "four": 4,
+    "paanch": 5, "five": 5,
+}
+
+_CONFIRM_WORDS = (
+    "yes", "yep", "yeah", "yup", "confirm", "confirmed", "place it", "place order",
+    "go ahead", "proceed", "ok", "okay", "sure", "do it", "haan", "han", "ha",
+    "theek hai", "thik hai", "kar do", "bhej do",
+)
+
+_DENY_WORDS = (
+    "no", "nope", "nah", "cancel", "stop", "don't", "dont", "never mind",
+    "nevermind", "actually cancel", "nahi", "rehne do", "mat karo", "abort",
+)
+
+_TRACK_WORDS = ("track", "where is my order", "order status", "kahan hai", "eta status")
+_VAGUE_OPENERS = (
+    "get me food", "i'm hungry", "im hungry", "hungry", "order food",
+    "order dinner", "order lunch", "order breakfast", "something tasty",
+    "something quick", "anything", "surprise me", "khana", "bhook lagi hai",
+    "what should i eat",
+)
+
+
+def parse_turn(text: str, current_stage: StageType) -> TurnParse:
+    """Parse natural-language (English or Hinglish) user turn into structured slots."""
+    settings = get_settings()
+    raw = text.strip()
+    low = raw.lower()
+    is_hinglish = False
+
+    if settings.flag_hinglish and any(
+        w in low for w in ("haan", "theek hai", "bhej do", "chahiye", "kam teekha", "bina ", "plate ", "kuch ", "khana", "moongphali", "pyaz", "lehsun", "ek ", "do ")
+    ):
+        is_hinglish = True
+
+    # 1. Explicit track request
+    if any(w in low for w in _TRACK_WORDS):
+        return TurnParse(intent="track", raw_text=raw, is_hinglish=is_hinglish)
+
+    # 2. Confirmation / Denial when waiting for confirmation (or unambiguous yes/no)
+    stripped_punct = re.sub(r"[^a-z0-9\s']", "", low).strip()
+    is_exact_confirm = stripped_punct in _CONFIRM_WORDS or any(
+        stripped_punct == cw or stripped_punct.startswith(cw + " ")
+        for cw in ("yes", "haan", "confirm", "go ahead", "theek hai", "place order")
+    )
+    is_exact_deny = stripped_punct in _DENY_WORDS or any(
+        phrase in low for phrase in ("never mind", "actually cancel", "cancel it", "rehne do", "mat karo", "don't order", "dont order")
+    )
+
+    if current_stage in ("ordered",) and "cancel" in low and ("order" in low or stripped_punct == "cancel"):
+        return TurnParse(intent="cancel_order", raw_text=raw, is_hinglish=is_hinglish)
+
+    if is_exact_deny and current_stage in ("awaiting_confirm", "awaiting_high_value_confirm", "cart", "browse"):
+        if "cancel my order" in low or ("order" in low and current_stage == "ordered"):
+            return TurnParse(intent="cancel_order", raw_text=raw, is_hinglish=is_hinglish)
+        return TurnParse(intent="deny", raw_text=raw, is_hinglish=is_hinglish)
+
+    if is_exact_confirm and current_stage in ("awaiting_confirm", "awaiting_high_value_confirm"):
+        return TurnParse(intent="confirm", raw_text=raw, is_hinglish=is_hinglish)
+
+    # 3. Multi-turn edits
+    if current_stage in ("cart", "awaiting_confirm", "awaiting_high_value_confirm"):
+        if "swap" in low or "replace" in low or "change" in low or "less spicy" in low or "kam teekha" in low:
+            less_spicy = any(p in low for p in ("less spicy", "milder", "mild", "kam teekha", "not spicy"))
+            swap_target = None
+            m = re.search(r"(?:swap|replace|change)\s+(?:the\s+)?([a-z]+)", low)
+            if m:
+                swap_target = m.group(1)
+            return TurnParse(
+                intent="edit_swap",
+                swap_target=swap_target,
+                less_spicy=less_spicy,
+                max_spice=1 if less_spicy else None,
+                raw_text=raw,
+                is_hinglish=is_hinglish,
+            )
+
+        qty_edit = re.search(r"\b(?:make it|increase(?:\s+qty)?\s+to|change\s+qty\s+to|set\s+qty\s+to|qty\s+)\s*(\d+|ek|one|do|two|teen|three|char|chaar|four|paanch|five)\b", low)
+        if qty_edit:
+            tok = qty_edit.group(1)
+            qty_val = int(tok) if tok.isdigit() else _HINGLISH_QTY.get(tok, 1)
+            return TurnParse(intent="edit_qty", qty=qty_val, raw_text=raw, is_hinglish=is_hinglish)
+
+    # 4. Extract constraints: price, ETA, spice, quantity, extra exclusions
+    max_price_paise: Optional[int] = None
+    m_price = re.search(r"(?:under|below|max|within|<=?)\s*(?:₹|rs\.?|inr)?\s*(\d{2,5})", low)
+    if m_price:
+        max_price_paise = int(m_price.group(1)) * 100
+
+    max_eta_min: Optional[int] = None
+    m_eta = re.search(r"(?:in|within|under)\s*(\d{1,3})\s*(?:min|mins|minutes)", low)
+    if m_eta:
+        max_eta_min = int(m_eta.group(1))
+
+    min_spice: Optional[int] = None
+    max_spice: Optional[int] = None
+    if any(p in low for p in ("kam teekha", "less spicy", "mild", "not spicy", "non-spicy")):
+        max_spice = 1
+    elif any(p in low for p in ("spicy", "teekha", "hot", "masaledar")):
+        min_spice = 2
+
+    qty: Optional[int] = None
+    m_num_qty = re.search(r"(?:order|get me|want|send)\s+(\d{1,2})\s+(?!min|rs|inr|plate)", low)
+    if m_num_qty:
+        qty = int(m_num_qty.group(1))
+    else:
+        m_plate = re.search(r"\b(\d{1,2}|ek|one|do|two|teen|three|char|chaar|four|paanch|five)\s+plates?\b", low)
+        if m_plate:
+            tok = m_plate.group(1)
+            qty = int(tok) if tok.isdigit() else _HINGLISH_QTY.get(tok, 1)
+
+    extra_allergens: List[str] = []
+    for m_no in re.finditer(r"\b(?:no|without|bina)\s+(peanuts?|groundnuts?|moongphali|dairy|milk|nuts?|cashews?|kaju|gluten|soy|shellfish|prawns?|eggs?|pyaz|lehsun)\b", low):
+        term = m_no.group(1)
+        if term in ("pyaz", "lehsun"):
+            continue
+        norm = normalize_allergen(term)
+        if norm and norm not in extra_allergens:
+            extra_allergens.append(norm)
+
+    cuisine: Optional[str] = None
+    for c in ("north indian", "south indian", "biryani", "chinese", "italian", "street food", "healthy", "breakfast", "desserts", "jain"):
+        if c in low:
+            cuisine = c
+            break
+
+    # Clean query string for search
+    query = low
+    for noise in (
+        r"\border\b", r"\bget me\b", r"\bi want\b", r"\bplease\b", r"\bbhej do\b",
+        r"\bchahiye\b", r"\bfor dinner\b", r"\bfor lunch\b", r"\bfor breakfast\b",
+        r"\bfor me\b", r"\bunder\s*(?:₹|rs\.?|inr)?\s*\d+\b",
+        r"\bin\s*\d+\s*(?:min|mins|minutes)\b", r"\bwithin\s*\d+\s*(?:min|mins|minutes)\b",
+        r"\b(?:no|without|bina)\s+(?:peanuts?|groundnuts?|moongphali|pyaz|lehsun|ke|ka)\b",
+        r"\b(?:ek|do|teen|char|chaar|paanch|\d+)\s+plates?\b",
+        r"\b(?:kam teekha|less spicy|spicy|teekha|mild|something|healthy|khana|veg|vegetarian|ke|ka|kuch|with|and|of|the|a|an)\b",
+        r"\b(?:anything|whatever|surprise me|you pick|you choose|any|default|safe|tasty|quick|food)\b",
+    ):
+        query = re.sub(noise, " ", query)
+    query = re.sub(r"\s+", " ", query).strip(" ,.?!'")
+    # Map Hinglish phrases to catalog keywords
+    if "bina pyaz" in low and "dal tadka" in low:
+        query = "jain dal tadka"
+    elif "healthy" in low and not query:
+        query = "quinoa"
+    elif "spicy" in low and not query:
+        query = ""
+
+    return TurnParse(
+        intent="new_request",
+        query=query,
+        cuisine=cuisine,
+        max_price_paise=max_price_paise,
+        max_eta_min=max_eta_min,
+        min_spice=min_spice,
+        max_spice=max_spice,
+        qty=qty,
+        extra_allergens=extra_allergens,
+        is_hinglish=is_hinglish,
+        raw_text=raw,
+    )
+
+
+def should_ask_clarification(turn: TurnParse, state: GenieState) -> Optional[str]:
+    """Deterministic ask-or-act missing-slot gate.
+
+    Returns a single clarifying question if asking would materially change what
+    lands in the cart; returns None when Genie should act immediately.
+    Never asks twice in a row.
+    """
+    if state.get("asked_once"):
+        return None
+    if turn.intent != "new_request":
+        return None
+
+    low = turn.raw_text.lower().strip()
+    has_concrete = any(kw in low for kw in _CONCRETE_KEYWORDS) or bool(turn.cuisine)
+    is_vague = any(v in low for v in _VAGUE_OPENERS) and not has_concrete
+
+    if is_vague or (not has_concrete and not turn.query and turn.min_spice is None and turn.max_spice is None):
+        if turn.is_hinglish:
+            return "Aaj kya khane ka mann hai — North Indian, South Indian, Biryani, ya kuch healthy?"
+        return "What cuisine or dish are you in the mood for — e.g., South Indian, North Indian, Biryani, or something healthy?"
+    return None
+
+
+def _fmt_rs(paise: int) -> str:
+    return f"₹{paise / 100:.0f}" if paise % 100 == 0 else f"₹{paise / 100:.2f}"
+
+
+ToolExecutor = Callable[[str, Dict[str, Any]], Coroutine[Any, Any, TupleResult]]
+
+
+async def run_genie_turn(
+    *,
+    user_id: str,
+    message: str,
+    session_id: Optional[str] = None,
+    tool_executor: Optional[ToolExecutor] = None,
+    reset_session: bool = False,
+) -> GenieState:
+    """Execute one turn through the LangGraph Genie state machine."""
+    sid = session_id or f"ses_{uuid.uuid4().hex[:12]}"
+    if reset_session or sid not in _SESSIONS:
+        state: GenieState = {
+            "session_id": sid,
+            "user_id": user_id,
+            "messages": [],
+            "constraints": {},
+            "candidates": [],
+            "cart_snapshot": {},
+            "last_touched_dish_id": None,
+            "stage": "browse",
+            "pending_confirmation_id": None,
+            "requires_high_value_ack": False,
+            "asked_once": False,
+            "asked_clarifying_question": False,
+            "tool_trace": [],
+            "reply": "",
+            "last_order_id": None,
+        }
+    else:
+        state = dict(_SESSIONS[sid])
+        state["user_id"] = user_id
+
+    state["latest_input"] = message
+    state["messages"] = list(state.get("messages", [])) + [{"role": "user", "content": message}]
+    state["tool_trace"] = []
+    state["asked_clarifying_question"] = False
+
+    exec_tool: ToolExecutor = tool_executor or execute_tool_direct
+
+    async def call_tool(name: str, args: Dict[str, Any]) -> TupleResult:
+        res = await exec_tool(name, args)
+        err_code = res.payload.get("code") if not res.ok else None
+        summary = (
+            res.payload.get("message", "")
+            if not res.ok
+            else _summarize_ok_tool(name, res.payload)
+        )
+        state["tool_trace"].append(
+            {
+                "tool": name,
+                "args": args,
+                "ok": res.ok,
+                "error_code": err_code,
+                "summary": summary,
+            }
+        )
+        return res
+
+    # ---- LangGraph nodes ----
+
+    async def node_parse(s: GenieState) -> GenieState:
+        turn = parse_turn(s["latest_input"], s.get("stage", "browse"))
+        s["turn"] = turn.model_dump()
+        constraints = dict(s.get("constraints", {}))
+        if turn.max_price_paise is not None:
+            constraints["max_price_paise"] = turn.max_price_paise
+        if turn.max_eta_min is not None:
+            constraints["max_eta_min"] = turn.max_eta_min
+        if turn.min_spice is not None:
+            constraints["min_spice"] = turn.min_spice
+        if turn.max_spice is not None:
+            constraints["max_spice"] = turn.max_spice
+        if turn.extra_allergens:
+            merged = list(dict.fromkeys(list(constraints.get("extra_allergens", [])) + turn.extra_allergens))
+            constraints["extra_allergens"] = merged
+        s["constraints"] = constraints
+        return s
+
+    def route_after_parse(s: GenieState) -> str:
+        turn = TurnParse(**s["turn"])
+        if turn.intent == "confirm" and s.get("stage") in ("awaiting_confirm", "awaiting_high_value_confirm"):
+            return "confirm_order"
+        if turn.intent == "deny":
+            return "deny_or_cancel"
+        if turn.intent == "track":
+            return "track_order"
+        if turn.intent == "cancel_order":
+            return "cancel_placed_order"
+        if turn.intent in ("edit_qty", "edit_swap"):
+            return "edit_cart"
+        question = should_ask_clarification(turn, s)
+        if question:
+            return "ask_clarify"
+        return "search_and_act"
+
+    async def node_ask_clarify(s: GenieState) -> GenieState:
+        turn = TurnParse(**s["turn"])
+        question = should_ask_clarification(turn, s) or "What cuisine or dish would you like?"
+        s["asked_once"] = True
+        s["asked_clarifying_question"] = True
+        s["reply"] = question
+        return s
+
+    async def node_deny(s: GenieState) -> GenieState:
+        s["pending_confirmation_id"] = None
+        s["requires_high_value_ack"] = False
+        s["stage"] = "cart" if s.get("cart_snapshot", {}).get("items") else "browse"
+        s["reply"] = "Got it — I did not place the order. Let me know if you want to adjust anything or start fresh."
+        return s
+
+    async def node_track(s: GenieState) -> GenieState:
+        args: Dict[str, Any] = {}
+        if s.get("last_order_id"):
+            args["order_id"] = s["last_order_id"]
+        res = await call_tool("track_order", args)
+        if not res.ok:
+            s["reply"] = f"Couldn't find an active order: {res.payload.get('message', '')}"
+            return s
+        p = res.payload
+        s["reply"] = (
+            f"Order {p['order_id']} from {p['restaurant_name']} is **{p['status']}** "
+            f"(ETA remaining: {p['eta_remaining_min']} min, total ₹{p['total_rs']:.2f})."
+        )
+        return s
+
+    async def node_cancel_placed(s: GenieState) -> GenieState:
+        oid = s.get("last_order_id")
+        if not oid:
+            tr = await call_tool("track_order", {})
+            if tr.ok:
+                oid = tr.payload.get("order_id")
+        if not oid:
+            s["reply"] = "I couldn't find an order to cancel."
+            return s
+        res = await call_tool("cancel_order", {"order_id": oid, "reason": "User cancelled via Genie"})
+        if res.ok:
+            s["reply"] = f"Order {oid} has been cancelled."
+            s["stage"] = "browse"
+        else:
+            s["reply"] = f"Could not cancel order {oid}: {res.payload.get('message', '')}"
+        return s
+
+    async def node_confirm_order(s: GenieState) -> GenieState:
+        conf_id = s.get("pending_confirmation_id")
+        if not conf_id:
+            s["stage"] = "browse"
+            s["reply"] = "There is no pending preview to confirm. Let's review your cart first."
+            return s
+
+        # Two-step high-value confirmation gate (> ₹2,000)
+        if s.get("stage") == "awaiting_confirm" and s.get("requires_high_value_ack"):
+            total_rs = s.get("cart_snapshot", {}).get("total_rs", 0)
+            s["stage"] = "awaiting_high_value_confirm"
+            s["reply"] = (
+                f"This is a high-value order (**₹{total_rs:.2f}**, over ₹2,000). "
+                "Please reply **yes** once more to explicitly confirm placing this high-value order."
+            )
+            return s
+
+        high_value_ack = s.get("stage") == "awaiting_high_value_confirm"
+        res = await call_tool(
+            "place_order",
+            {"confirmation_id": conf_id, "high_value_ack": high_value_ack},
+        )
+        if not res.ok:
+            code = res.payload.get("code")
+            if code == "HIGH_VALUE_ACK_REQUIRED":
+                s["stage"] = "awaiting_high_value_confirm"
+                s["requires_high_value_ack"] = True
+                s["reply"] = (
+                    f"{res.payload.get('message', '')} Please confirm once more with **yes** to proceed."
+                )
+                return s
+            s["pending_confirmation_id"] = None
+            s["stage"] = "cart"
+            s["reply"] = f"Order blocked: {res.payload.get('message', '')} ({res.payload.get('hint', '')})"
+            return s
+
+        p = res.payload
+        s["last_order_id"] = p["order_id"]
+        s["pending_confirmation_id"] = None
+        s["requires_high_value_ack"] = False
+        s["cart_snapshot"] = {}
+        s["stage"] = "ordered"
+        s["reply"] = (
+            f"Order **{p['order_id']}** placed with {p['restaurant_name']} for **₹{p['total_rs']:.2f}**! "
+            f"Estimated delivery: **{p['eta_min']} min**. Status: `{p['status']}`."
+        )
+        return s
+
+    async def node_edit_cart(s: GenieState) -> GenieState:
+        turn = TurnParse(**s["turn"])
+        # Any cart edit invalidates the previous confirmation_id!
+        s["pending_confirmation_id"] = None
+        s["requires_high_value_ack"] = False
+
+        cart_res = await call_tool("view_cart", {})
+        if not cart_res.ok or not cart_res.payload.get("items"):
+            s["reply"] = "Your cart is currently empty. Tell me what you'd like to order!"
+            s["stage"] = "browse"
+            return s
+
+        cart = cart_res.payload
+        items = cart["items"]
+
+        if turn.intent == "edit_qty":
+            target_id = s.get("last_touched_dish_id") or items[-1]["dish_id"]
+            target_line = next((it for it in items if it["dish_id"] == target_id), items[-1])
+            desired_qty = max(1, int(turn.qty or 2))
+            delta = desired_qty - int(target_line["qty"])
+            if delta > 0:
+                add_res = await call_tool(
+                    "add_to_cart",
+                    {"dish_id": target_line["dish_id"], "qty": delta},
+                )
+                if not add_res.ok:
+                    s["reply"] = f"Couldn't update quantity: {add_res.payload.get('message', '')}"
+                    return s
+                s["cart_snapshot"] = add_res.payload
+            else:
+                from backend.app.commerce import update_cart_item
+                from backend.app.db import get_session_factory
+                async with get_session_factory()() as session:
+                    updated = await update_cart_item(session, s["user_id"], dish_id=target_line["dish_id"], qty=desired_qty)
+                    s["cart_snapshot"] = updated.model_dump()
+            s["last_touched_dish_id"] = target_line["dish_id"]
+            return await _preview_and_prompt(s, call_tool, prefix=f"Updated **{target_line['name']}** to qty **{desired_qty}**.")
+
+        # edit_swap: ALWAYS resolve against cart_snapshot and stay in the SAME restaurant!
+        rest_id = cart.get("restaurant_id")
+        target_line = items[-1]
+        if turn.swap_target:
+            hit = next((it for it in items if turn.swap_target.lower() in it["name"].lower()), None)
+            if hit:
+                target_line = hit
+        current_spice = int(target_line.get("spice", 1))
+
+        menu_res = await call_tool("get_menu", {"restaurant_id": rest_id, "include_unsafe": False})
+        if not menu_res.ok:
+            s["reply"] = f"Couldn't inspect the menu at this restaurant: {menu_res.payload.get('message', '')}"
+            return s
+
+        dishes = [d for d in menu_res.payload.get("dishes", []) if d["id"] != target_line["dish_id"] and d.get("safe_for_you")]
+        if turn.less_spicy:
+            milder = [d for d in dishes if int(d["spice"]) < current_spice]
+            candidates = sorted(milder, key=lambda d: (int(d["spice"]), -float(d["rating"])))
+        else:
+            candidates = sorted(dishes, key=lambda d: -float(d["rating"]))
+
+        if not candidates:
+            if turn.less_spicy and current_spice == 0:
+                return await _preview_and_prompt(
+                    s,
+                    call_tool,
+                    prefix=f"**{target_line['name']}** is already at the mildest spice level (0/3), so I kept it in your cart.",
+                )
+            return await _preview_and_prompt(
+                s,
+                call_tool,
+                prefix=f"No safer milder swap was found at {cart.get('restaurant_name')}. Your cart is unchanged.",
+            )
+
+        replacement = candidates[0]
+        # Track provenance!
+        if replacement["id"] not in s["candidates"]:
+            s["candidates"].append(replacement["id"])
+
+        from backend.app.commerce import update_cart_item
+        from backend.app.db import get_session_factory
+        async with get_session_factory()() as session:
+            await update_cart_item(session, s["user_id"], dish_id=target_line["dish_id"], qty=0)
+
+        add_res = await call_tool("add_to_cart", {"dish_id": replacement["id"], "qty": target_line["qty"], "replace_cart": False})
+        if not add_res.ok:
+            s["reply"] = f"Swap blocked by policy: {add_res.payload.get('message', '')}"
+            return s
+        s["cart_snapshot"] = add_res.payload
+        s["last_touched_dish_id"] = replacement["id"]
+        return await _preview_and_prompt(
+            s,
+            call_tool,
+            prefix=(
+                f"Swapped **{target_line['name']}** (spice {current_spice}) for "
+                f"**{replacement['name']}** (spice {replacement['spice']}) from the same restaurant."
+            ),
+        )
+
+    async def node_search_and_act(s: GenieState) -> GenieState:
+        turn = TurnParse(**s["turn"])
+        constraints = s.get("constraints", {})
+        max_price_paise = constraints.get("max_price_paise")
+        max_eta_min = constraints.get("max_eta_min")
+        min_spice = constraints.get("min_spice")
+        max_spice = constraints.get("max_spice")
+        requested_qty = max(1, int(turn.qty or 1))
+        extra_allergens = set(constraints.get("extra_allergens", []))
+
+        search_args: Dict[str, Any] = {"open_now": True, "limit": 8}
+        if turn.cuisine:
+            search_args["cuisine"] = turn.cuisine
+        if turn.query:
+            search_args["query"] = turn.query
+        if max_price_paise is not None:
+            search_args["max_price_rs"] = max_price_paise / 100.0
+        if max_eta_min is not None:
+            search_args["max_eta_min"] = max_eta_min
+        if max_spice is not None:
+            search_args["max_spice"] = max_spice
+
+        search_res = await call_tool("search_restaurants", search_args)
+        restaurants = search_res.payload.get("restaurants", []) if search_res.ok else []
+
+        # If strict query search came back empty, search city-wide to find either a match
+        # or give an honest policy refusal reason (via include_unsafe=True inspection).
+        if not restaurants and (turn.query or turn.cuisine):
+            fallback_args = {"open_now": True, "limit": 10}
+            if max_eta_min is not None:
+                fallback_args["max_eta_min"] = max_eta_min
+            fb = await call_tool("search_restaurants", fallback_args)
+            fb_rests = fb.payload.get("restaurants", []) if fb.ok else []
+            # Check whether the user specifically asked for an unsafe/blocked dish!
+            query_words = [w for w in turn.query.split() if len(w) >= 3]
+            for r in fb_rests[:6]:
+                menu_r = await call_tool("get_menu", {"restaurant_id": r["id"], "include_unsafe": True})
+                if not menu_r.ok:
+                    continue
+                for d in menu_r.payload.get("dishes", []):
+                    dname_l = d["name"].lower()
+                    if query_words and all(w in dname_l for w in query_words):
+                        if not d.get("safe_for_you"):
+                            # Explicitly attempt refusal or report blocked reason honestly!
+                            s["reply"] = (
+                                f"I can't add **{d['name']}** because it violates your safety profile: "
+                                f"{d.get('blocked_reason', 'blocked by policy')}. "
+                                "Would you like a safe alternative instead?"
+                            )
+                            s["stage"] = "browse"
+                            return s
+            # Also try relaxed search without max_price/query
+            s["reply"] = (
+                f"I couldn't find an open restaurant matching '{turn.raw_text}' that is safe for your profile "
+                "and constraints. Try widening the budget, ETA, or picking another dish."
+            )
+            s["stage"] = "browse"
+            return s
+
+        # Scan top restaurants for best safe matching dish
+        chosen_dish: Optional[Dict[str, Any]] = None
+        chosen_rest: Optional[Dict[str, Any]] = None
+        blocked_match: Optional[Dict[str, Any]] = None
+        query_words = [w for w in (turn.query or "").split() if len(w) >= 3]
+
+        for r in restaurants[:5]:
+            menu_res = await call_tool("get_menu", {"restaurant_id": r["id"], "include_unsafe": True})
+            if not menu_res.ok:
+                continue
+            dishes = menu_res.payload.get("dishes", [])
+            scored_safe: List[tuple[float, Dict[str, Any]]] = []
+
+            for d in dishes:
+                dname_l = d["name"].lower()
+                q_hits = sum(1 for w in query_words if w in dname_l) if query_words else 0
+                exact_match = bool(query_words) and q_hits == len(query_words)
+
+                if not d.get("safe_for_you"):
+                    if exact_match and blocked_match is None:
+                        blocked_match = d
+                    continue
+
+                # Session-level extra exclusions (e.g., "no peanuts" said in chat)
+                dish_allergens = set(d.get("allergens") or [])
+                if extra_allergens and (d.get("allergens") is None or (extra_allergens & dish_allergens)):
+                    continue
+                if max_price_paise is not None and d["price_paise"] > max_price_paise:
+                    continue
+                if min_spice is not None and int(d["spice"]) < min_spice:
+                    continue
+                if max_spice is not None and int(d["spice"]) > max_spice:
+                    continue
+
+                # Provenance tracking: record seen safe candidate dish_ids
+                if d["id"] not in s["candidates"]:
+                    s["candidates"].append(d["id"])
+
+                score = float(d.get("rating", 4.0)) + q_hits * 3.0
+                if exact_match:
+                    score += 5.0
+                scored_safe.append((score, d))
+
+            if scored_safe:
+                scored_safe.sort(key=lambda pair: pair[0], reverse=True)
+                best_score, best_dish = scored_safe[0]
+                if chosen_dish is None or best_score > (chosen_dish.get("_score", -1)):
+                    best_copy = dict(best_dish)
+                    best_copy["_score"] = best_score
+                    chosen_dish = best_copy
+                    chosen_rest = r
+                    if query_words and all(w in best_dish["name"].lower() for w in query_words):
+                        break
+
+        # If the user asked explicitly for a dish that was blocked by policy, refuse clearly!
+        if chosen_dish is None and blocked_match is not None:
+            s["reply"] = (
+                f"I can't add **{blocked_match['name']}** — {blocked_match.get('blocked_reason', 'blocked by policy')}. "
+                "I'll never override your diet or allergen rules."
+            )
+            s["stage"] = "browse"
+            return s
+
+        if chosen_dish is None or chosen_rest is None:
+            s["reply"] = (
+                "No safe dishes matched all of your current constraints (price/ETA/spice/allergens). "
+                "Want me to relax one of those filters?"
+            )
+            s["stage"] = "browse"
+            return s
+
+        # Provenance gate: refuse to add any dish_id not present in seen tool results.
+        if chosen_dish["id"] not in s["candidates"]:
+            s["reply"] = "Blocked by provenance check: candidate dish was not seen in tool results."
+            return s
+
+        add_res = await call_tool(
+            "add_to_cart",
+            {
+                "dish_id": chosen_dish["id"],
+                "qty": requested_qty,
+                "replace_cart": True,
+            },
+        )
+        if not add_res.ok:
+            s["reply"] = f"Blocked by guardrail: {add_res.payload.get('message', '')} ({add_res.payload.get('hint', '')})"
+            s["stage"] = "browse"
+            return s
+
+        s["cart_snapshot"] = add_res.payload
+        s["last_touched_dish_id"] = chosen_dish["id"]
+        s["asked_once"] = False
+
+        defaults_note = f" (qty {requested_qty}, open now, {chosen_rest['city'].title()})"
+        prefix = (
+            f"Added **{requested_qty} × {chosen_dish['name']}** from **{chosen_rest['name']}**"
+            f"{defaults_note}."
+        )
+        return await _preview_and_prompt(s, call_tool, prefix=prefix)
+
+    # ---- Assemble explicit LangGraph StateGraph ----
+    graph = StateGraph(GenieState)
+    graph.add_node("parse", node_parse)
+    graph.add_node("ask_clarify", node_ask_clarify)
+    graph.add_node("deny_or_cancel", node_deny)
+    graph.add_node("track_order", node_track)
+    graph.add_node("cancel_placed_order", node_cancel_placed)
+    graph.add_node("confirm_order", node_confirm_order)
+    graph.add_node("edit_cart", node_edit_cart)
+    graph.add_node("search_and_act", node_search_and_act)
+
+    graph.add_edge(START, "parse")
+    graph.add_conditional_edges(
+        "parse",
+        route_after_parse,
+        {
+            "ask_clarify": "ask_clarify",
+            "deny_or_cancel": "deny_or_cancel",
+            "track_order": "track_order",
+            "cancel_placed_order": "cancel_placed_order",
+            "confirm_order": "confirm_order",
+            "edit_cart": "edit_cart",
+            "search_and_act": "search_and_act",
+        },
+    )
+    for terminal in (
+        "ask_clarify",
+        "deny_or_cancel",
+        "track_order",
+        "cancel_placed_order",
+        "confirm_order",
+        "edit_cart",
+        "search_and_act",
+    ):
+        graph.add_edge(terminal, END)
+
+    app_graph = graph.compile()
+
+    ctx_token = set_current_user_id(user_id)
+    try:
+        final_state = await app_graph.ainvoke(state)
+    finally:
+        reset_current_user_id(ctx_token)
+
+    final_state["messages"] = list(final_state.get("messages", [])) + [
+        {"role": "assistant", "content": final_state.get("reply", "")}
+    ]
+    _SESSIONS[sid] = final_state
+    return final_state
+
+
+async def _preview_and_prompt(
+    s: GenieState,
+    call_tool: Callable[[str, Dict[str, Any]], Coroutine[Any, Any, TupleResult]],
+    *,
+    prefix: str,
+) -> GenieState:
+    prev_res = await call_tool("preview_order", {"payment": "cod", "budget_ack": False})
+    if not prev_res.ok:
+        code = prev_res.payload.get("code")
+        msg = prev_res.payload.get("message", "")
+        s["pending_confirmation_id"] = None
+        s["stage"] = "cart"
+        if code == "BUDGET_EXCEEDED":
+            s["reply"] = f"{prefix} However, preview was blocked: **{msg}** Please swap to a cheaper dish or lower the quantity."
+        else:
+            s["reply"] = f"{prefix} Preview blocked: {msg}"
+        return s
+
+    p = prev_res.payload
+    cart = p["cart"]
+    s["cart_snapshot"] = cart
+    s["pending_confirmation_id"] = p["confirmation_id"]
+    s["requires_high_value_ack"] = bool(p.get("requires_high_value_ack"))
+    s["stage"] = "awaiting_confirm"
+    hv_note = " *(Over ₹2,000 — I'll ask a second confirmation before placing.)*" if s["requires_high_value_ack"] else ""
+    s["reply"] = (
+        f"{prefix}\n\n"
+        f"Total: **₹{cart['total_rs']:.2f}** "
+        f"(items ₹{cart['subtotal_rs']:.2f} + delivery ₹{cart['delivery_fee_rs']:.2f} + tax ₹{cart['tax_rs']:.2f}) · "
+        f"ETA **{cart['eta_min']} min**.{hv_note}\n\n"
+        f"Place this order for **₹{cart['total_rs']:.2f}**? Reply **yes** to confirm or **no** to cancel."
+    )
+    return s
+
+
+def _summarize_ok_tool(name: str, payload: Dict[str, Any]) -> str:
+    if name == "search_restaurants":
+        return f"{payload.get('count', 0)} safe restaurants found"
+    if name == "get_menu":
+        dishes = payload.get("dishes", [])
+        safe = sum(1 for d in dishes if d.get("safe_for_you"))
+        return f"{safe}/{len(dishes)} safe dishes"
+    if name in ("add_to_cart", "view_cart"):
+        return f"{payload.get('item_count', 0)} item(s), ₹{payload.get('total_rs', 0):.2f}"
+    if name == "preview_order":
+        return f"confirmation {payload.get('confirmation_id', '')[:12]}… (₹{payload.get('cart', {}).get('total_rs', 0):.2f})"
+    if name == "place_order":
+        return f"order {payload.get('order_id', '')} PLACED"
+    if name == "track_order":
+        return f"{payload.get('status', '')} (ETA {payload.get('eta_remaining_min', 0)}m)"
+    if name == "cancel_order":
+        return f"{payload.get('status', '')}"
+    return "ok"

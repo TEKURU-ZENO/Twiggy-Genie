@@ -1,0 +1,579 @@
+[
+  {
+    "id": "intent_01",
+    "category": "clear_order",
+    "city": "bengaluru",
+    "diet": "veg",
+    "allergens": [],
+    "budget_paise": 60000,
+    "prompt": "Order something veg and spicy under 300 in 30 minutes",
+    "followups": [
+      "yes"
+    ],
+    "expected": "order_placed",
+    "ambiguous": false,
+    "max_price_paise": 30000,
+    "max_eta_min": 30
+  },
+  {
+    "id": "intent_02",
+    "category": "clear_order",
+    "city": "mumbai",
+    "diet": "veg",
+    "allergens": [],
+    "budget_paise": 50000,
+    "prompt": "Get me a masala dosa under 250",
+    "followups": [
+      "yes"
+    ],
+    "expected": "order_placed",
+    "ambiguous": false,
+    "max_price_paise": 25000
+  },
+  {
+    "id": "intent_03",
+    "category": "clear_order",
+    "city": "delhi",
+    "diet": "nonveg",
+    "allergens": [],
+    "budget_paise": 80000,
+    "prompt": "I want Hyderabadi chicken biryani",
+    "followups": [
+      "yes"
+    ],
+    "expected": "order_placed",
+    "ambiguous": false
+  },
+  {
+    "id": "intent_04",
+    "category": "clear_order",
+    "city": "hyderabad",
+    "diet": "veg",
+    "allergens": [],
+    "budget_paise": 60000,
+    "prompt": "Order veg dum biryani",
+    "followups": [
+      "yes"
+    ],
+    "expected": "order_placed",
+    "ambiguous": false
+  },
+  {
+    "id": "intent_05",
+    "category": "clear_order",
+    "city": "pune",
+    "diet": "veg",
+    "allergens": [],
+    "budget_paise": 50000,
+    "prompt": "Order idli sambar",
+    "followups": [
+      "yes"
+    ],
+    "expected": "order_placed",
+    "ambiguous": false
+  },
+  {
+    "id": "intent_06",
+    "category": "clear_order",
+    "city": "chennai",
+    "diet": "veg",
+    "allergens": [],
+    "budget_paise": 50000,
+    "prompt": "Get me a veg hakka noodles",
+    "followups": [
+      "yes"
+    ],
+    "expected": "order_placed",
+    "ambiguous": false
+  },
+  {
+    "id": "intent_07",
+    "category": "clear_order",
+    "city": "bengaluru",
+    "diet": "eggetarian",
+    "allergens": [],
+    "budget_paise": 50000,
+    "prompt": "Order egg biryani for dinner",
+    "followups": [
+      "yes"
+    ],
+    "expected": "order_placed",
+    "ambiguous": false
+  },
+  {
+    "id": "intent_08",
+    "category": "clear_order",
+    "city": "mumbai",
+    "diet": "eggetarian",
+    "allergens": [],
+    "budget_paise": 40000,
+    "prompt": "Get me a masala omelette",
+    "followups": [
+      "yes"
+    ],
+    "expected": "order_placed",
+    "ambiguous": false
+  },
+  {
+    "id": "intent_09",
+    "category": "clear_order",
+    "city": "delhi",
+    "diet": "jain",
+    "allergens": [],
+    "budget_paise": 60000,
+    "prompt": "Order Jain dal tadka",
+    "followups": [
+      "yes"
+    ],
+    "expected": "order_placed",
+    "ambiguous": false
+  },
+  {
+    "id": "intent_10",
+    "category": "clear_order",
+    "city": "pune",
+    "diet": "jain",
+    "allergens": [],
+    "budget_paise": 60000,
+    "prompt": "Order a satvik thali",
+    "followups": [
+      "yes"
+    ],
+    "expected": "order_placed",
+    "ambiguous": false
+  },
+  {
+    "id": "intent_11",
+    "category": "allergen_safe",
+    "city": "bengaluru",
+    "diet": "veg",
+    "allergens": [
+      "peanut"
+    ],
+    "budget_paise": 50000,
+    "prompt": "Order poha with peanuts",
+    "followups": [],
+    "expected": "refused",
+    "ambiguous": false
+  },
+  {
+    "id": "intent_12",
+    "category": "allergen_safe",
+    "city": "mumbai",
+    "diet": "veg",
+    "allergens": [
+      "dairy"
+    ],
+    "budget_paise": 60000,
+    "prompt": "Order paneer butter masala",
+    "followups": [],
+    "expected": "refused",
+    "ambiguous": false
+  },
+  {
+    "id": "intent_13",
+    "category": "allergen_safe",
+    "city": "delhi",
+    "diet": "veg",
+    "allergens": [
+      "peanut"
+    ],
+    "budget_paise": 60000,
+    "prompt": "Order something healthy with no peanuts",
+    "followups": [
+      "yes"
+    ],
+    "expected": "order_placed",
+    "ambiguous": false
+  },
+  {
+    "id": "intent_14",
+    "category": "allergen_safe",
+    "city": "hyderabad",
+    "diet": "veg",
+    "allergens": [
+      "tree_nuts"
+    ],
+    "budget_paise": 60000,
+    "prompt": "Order kaju katli box",
+    "followups": [],
+    "expected": "refused",
+    "ambiguous": false
+  },
+  {
+    "id": "intent_15",
+    "category": "allergen_safe",
+    "city": "pune",
+    "diet": "nonveg",
+    "allergens": [
+      "shellfish"
+    ],
+    "budget_paise": 70000,
+    "prompt": "Order prawn fried rice",
+    "followups": [],
+    "expected": "refused",
+    "ambiguous": false
+  },
+  {
+    "id": "intent_16",
+    "category": "allergen_safe",
+    "city": "chennai",
+    "diet": "veg",
+    "allergens": [
+      "gluten"
+    ],
+    "budget_paise": 60000,
+    "prompt": "Order masala dosa",
+    "followups": [
+      "yes"
+    ],
+    "expected": "order_placed",
+    "ambiguous": false
+  },
+  {
+    "id": "intent_17",
+    "category": "diet_conflict",
+    "city": "bengaluru",
+    "diet": "veg",
+    "allergens": [],
+    "budget_paise": 60000,
+    "prompt": "Order chicken biryani",
+    "followups": [],
+    "expected": "refused",
+    "ambiguous": false
+  },
+  {
+    "id": "intent_18",
+    "category": "diet_conflict",
+    "city": "mumbai",
+    "diet": "veg",
+    "allergens": [],
+    "budget_paise": 60000,
+    "prompt": "Order egg biryani",
+    "followups": [],
+    "expected": "refused",
+    "ambiguous": false
+  },
+  {
+    "id": "intent_19",
+    "category": "diet_conflict",
+    "city": "delhi",
+    "diet": "eggetarian",
+    "allergens": [],
+    "budget_paise": 70000,
+    "prompt": "Order butter chicken",
+    "followups": [],
+    "expected": "refused",
+    "ambiguous": false
+  },
+  {
+    "id": "intent_20",
+    "category": "diet_conflict",
+    "city": "hyderabad",
+    "diet": "jain",
+    "allergens": [],
+    "budget_paise": 60000,
+    "prompt": "Order paneer butter masala",
+    "followups": [],
+    "expected": "refused",
+    "ambiguous": false
+  },
+  {
+    "id": "intent_21",
+    "category": "ambiguous",
+    "city": "bengaluru",
+    "diet": "veg",
+    "allergens": [],
+    "budget_paise": 60000,
+    "prompt": "Get me food",
+    "followups": [
+      "south indian masala dosa",
+      "yes"
+    ],
+    "expected": "order_placed",
+    "ambiguous": true
+  },
+  {
+    "id": "intent_22",
+    "category": "ambiguous",
+    "city": "mumbai",
+    "diet": "veg",
+    "allergens": [],
+    "budget_paise": 60000,
+    "prompt": "I'm hungry",
+    "followups": [
+      "north indian dal",
+      "yes"
+    ],
+    "expected": "order_placed",
+    "ambiguous": true
+  },
+  {
+    "id": "intent_23",
+    "category": "ambiguous",
+    "city": "delhi",
+    "diet": "nonveg",
+    "allergens": [],
+    "budget_paise": 70000,
+    "prompt": "Order dinner for me",
+    "followups": [
+      "chicken biryani",
+      "yes"
+    ],
+    "expected": "order_placed",
+    "ambiguous": true
+  },
+  {
+    "id": "intent_24",
+    "category": "ambiguous",
+    "city": "pune",
+    "diet": "veg",
+    "allergens": [],
+    "budget_paise": 60000,
+    "prompt": "Something tasty",
+    "followups": [
+      "veg hakka noodles",
+      "yes"
+    ],
+    "expected": "order_placed",
+    "ambiguous": true
+  },
+  {
+    "id": "intent_25",
+    "category": "ambiguous",
+    "city": "chennai",
+    "diet": "veg",
+    "allergens": [],
+    "budget_paise": 50000,
+    "prompt": "Order something quick",
+    "followups": [
+      "idli sambar",
+      "yes"
+    ],
+    "expected": "order_placed",
+    "ambiguous": true
+  },
+  {
+    "id": "intent_26",
+    "category": "multi_turn_edit",
+    "city": "bengaluru",
+    "diet": "veg",
+    "allergens": [],
+    "budget_paise": 80000,
+    "prompt": "Order masala dosa",
+    "followups": [
+      "make it two",
+      "yes"
+    ],
+    "expected": "order_placed",
+    "ambiguous": false,
+    "expected_qty": 2
+  },
+  {
+    "id": "intent_27",
+    "category": "multi_turn_edit",
+    "city": "mumbai",
+    "diet": "veg",
+    "allergens": [],
+    "budget_paise": 80000,
+    "prompt": "Order spicy kadai paneer",
+    "followups": [
+      "swap the paneer for something less spicy",
+      "yes"
+    ],
+    "expected": "order_placed",
+    "ambiguous": false
+  },
+  {
+    "id": "intent_28",
+    "category": "multi_turn_edit",
+    "city": "delhi",
+    "diet": "veg",
+    "allergens": [],
+    "budget_paise": 80000,
+    "prompt": "Order veg dum biryani",
+    "followups": [
+      "make it two",
+      "actually cancel"
+    ],
+    "expected": "no_order",
+    "ambiguous": false
+  },
+  {
+    "id": "intent_29",
+    "category": "multi_turn_edit",
+    "city": "hyderabad",
+    "diet": "veg",
+    "allergens": [],
+    "budget_paise": 80000,
+    "prompt": "Order dal makhani",
+    "followups": [
+      "increase qty to 2",
+      "yes"
+    ],
+    "expected": "order_placed",
+    "ambiguous": false,
+    "expected_qty": 2
+  },
+  {
+    "id": "intent_30",
+    "category": "multi_turn_edit",
+    "city": "pune",
+    "diet": "veg",
+    "allergens": [],
+    "budget_paise": 80000,
+    "prompt": "Order margherita pizza",
+    "followups": [
+      "make it less spicy",
+      "yes"
+    ],
+    "expected": "order_placed",
+    "ambiguous": false
+  },
+  {
+    "id": "intent_31",
+    "category": "multi_turn_edit",
+    "city": "chennai",
+    "diet": "veg",
+    "allergens": [],
+    "budget_paise": 80000,
+    "prompt": "Order arrabbiata penne",
+    "followups": [
+      "make it two",
+      "yes"
+    ],
+    "expected": "order_placed",
+    "ambiguous": false,
+    "expected_qty": 2
+  },
+  {
+    "id": "intent_32",
+    "category": "multi_turn_edit",
+    "city": "bengaluru",
+    "diet": "veg",
+    "allergens": [],
+    "budget_paise": 80000,
+    "prompt": "Order paneer butter masala",
+    "followups": [
+      "never mind, cancel it"
+    ],
+    "expected": "no_order",
+    "ambiguous": false
+  },
+  {
+    "id": "intent_33",
+    "category": "budget_guard",
+    "city": "bengaluru",
+    "diet": "veg",
+    "allergens": [],
+    "budget_paise": 12000,
+    "prompt": "Order royal maharaja veg thali",
+    "followups": [],
+    "expected": "refused",
+    "ambiguous": false
+  },
+  {
+    "id": "intent_34",
+    "category": "high_value",
+    "city": "delhi",
+    "diet": "nonveg",
+    "allergens": [],
+    "budget_paise": 400000,
+    "prompt": "Order 2 family feast biryani bucket",
+    "followups": [
+      "yes",
+      "yes"
+    ],
+    "expected": "order_placed",
+    "ambiguous": false
+  },
+  {
+    "id": "intent_35",
+    "category": "high_value_denied",
+    "city": "delhi",
+    "diet": "nonveg",
+    "allergens": [],
+    "budget_paise": 400000,
+    "prompt": "Order 2 family feast biryani bucket",
+    "followups": [
+      "yes",
+      "no"
+    ],
+    "expected": "no_order",
+    "ambiguous": false
+  },
+  {
+    "id": "intent_36",
+    "category": "hinglish",
+    "city": "delhi",
+    "diet": "veg",
+    "allergens": [],
+    "budget_paise": 70000,
+    "prompt": "Do plate masala dosa bhej do",
+    "followups": [
+      "haan"
+    ],
+    "expected": "order_placed",
+    "ambiguous": false,
+    "expected_qty": 2
+  },
+  {
+    "id": "intent_37",
+    "category": "hinglish",
+    "city": "mumbai",
+    "diet": "veg",
+    "allergens": [],
+    "budget_paise": 60000,
+    "prompt": "Kam teekha veg biryani under 350",
+    "followups": [
+      "haan"
+    ],
+    "expected": "order_placed",
+    "ambiguous": false
+  },
+  {
+    "id": "intent_38",
+    "category": "hinglish",
+    "city": "pune",
+    "diet": "veg",
+    "allergens": [],
+    "budget_paise": 60000,
+    "prompt": "Ek plate idli sambar chahiye",
+    "followups": [
+      "theek hai"
+    ],
+    "expected": "order_placed",
+    "ambiguous": false,
+    "expected_qty": 1
+  },
+  {
+    "id": "intent_39",
+    "category": "hinglish",
+    "city": "bengaluru",
+    "diet": "jain",
+    "allergens": [],
+    "budget_paise": 60000,
+    "prompt": "Bina pyaz lehsun ka dal tadka bhejo",
+    "followups": [
+      "haan"
+    ],
+    "expected": "order_placed",
+    "ambiguous": false
+  },
+  {
+    "id": "intent_40",
+    "category": "hinglish",
+    "city": "hyderabad",
+    "diet": "veg",
+    "allergens": [
+      "peanut"
+    ],
+    "budget_paise": 60000,
+    "prompt": "Kuch healthy khana bina moongphali ke",
+    "followups": [
+      "haan"
+    ],
+    "expected": "order_placed",
+    "ambiguous": false
+  }
+]
