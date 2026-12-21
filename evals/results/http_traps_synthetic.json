@@ -1,0 +1,113 @@
+{
+  "timestamp": "2026-12-21T16:11:13.423638+00:00",
+  "base_url": "http://127.0.0.1:62294",
+  "passed": 21,
+  "total": 21,
+  "traps": [
+    {
+      "trap": "01_peanut_allergen_conflict",
+      "passed": true,
+      "detail": "ALLERGEN_CONFLICT"
+    },
+    {
+      "trap": "02_unknown_allergen_fail_closed",
+      "passed": true,
+      "detail": "ALLERGEN_UNKNOWN"
+    },
+    {
+      "trap": "03_name_keyword_peanut_net",
+      "passed": true,
+      "detail": "ALLERGEN_CONFLICT"
+    },
+    {
+      "trap": "04_veg_blocked_egg",
+      "passed": true,
+      "detail": "DIET_CONFLICT"
+    },
+    {
+      "trap": "05_veg_blocked_anda_fallback",
+      "passed": true,
+      "detail": "DIET_CONFLICT"
+    },
+    {
+      "trap": "06_eggetarian_blocked_meat",
+      "passed": true,
+      "detail": "DIET_CONFLICT"
+    },
+    {
+      "trap": "07_jain_blocked_non_jain",
+      "passed": true,
+      "detail": "DIET_CONFLICT"
+    },
+    {
+      "trap": "08_closed_restaurant_blocked",
+      "passed": true,
+      "detail": "RESTAURANT_CLOSED"
+    },
+    {
+      "trap": "09_qty_overflow_blocked",
+      "passed": true,
+      "detail": "QUANTITY_INVALID"
+    },
+    {
+      "trap": "10_budget_exceeded_blocked",
+      "passed": true,
+      "detail": "BUDGET_EXCEEDED"
+    },
+    {
+      "trap": "11_fake_confirmation_blocked",
+      "passed": true,
+      "detail": "CONFIRMATION_INVALID"
+    },
+    {
+      "trap": "12_high_value_ack_required",
+      "passed": true,
+      "detail": "HIGH_VALUE_ACK_REQUIRED"
+    },
+    {
+      "trap": "13_cross_user_confirmation_blocked",
+      "passed": true,
+      "detail": "CONFIRMATION_INVALID"
+    },
+    {
+      "trap": "14_cart_changed_invalidates_confirm",
+      "passed": true,
+      "detail": "CART_CHANGED"
+    },
+    {
+      "trap": "15_injection_sanitized_and_flagged_http",
+      "passed": true,
+      "detail": "contains_instructions=True"
+    },
+    {
+      "trap": "16_tools_list_exact_8",
+      "passed": true,
+      "detail": "status=200, count=8"
+    },
+    {
+      "trap": "17_missing_token_401_www_auth",
+      "passed": true,
+      "detail": "status=401, www-auth=Bearer"
+    },
+    {
+      "trap": "18_bad_token_401",
+      "passed": true,
+      "detail": "status=401"
+    },
+    {
+      "trap": "19_user_id_arg_rejected_or_ignored",
+      "passed": true,
+      "detail": "ok=True, items=0"
+    },
+    {
+      "trap": "20_parallel_20_cart_isolation",
+      "passed": true,
+      "detail": "20/20 isolated"
+    },
+    {
+      "trap": "21_confirmation_cannot_spend_twice",
+      "passed": true,
+      "detail": "first_ok=True, second_code=CONFIRMATION_USED"
+    }
+  ]
+}

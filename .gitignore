@@ -23,8 +23,7 @@ frontend/node_modules/
 frontend/dist/
 frontend/.vite/
 
-# Eval artifacts (keep directory)
-evals/results/*.json
+# Eval artifacts (committed explicitly in Phase 4+)
 !evals/results/.gitkeep
 
 # OS / IDE

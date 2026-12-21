@@ -31,9 +31,10 @@ from backend.app.agent import run_genie_turn  # noqa: E402
 from backend.app.auth import create_eval_user_and_token, user_to_profile  # noqa: E402
 from backend.app.commerce import dish_to_info  # noqa: E402
 from backend.app.db import get_session_factory, init_db  # noqa: E402
+from backend.app.llm import estimate_cost  # noqa: E402
 from backend.app.models import Dish, Order  # noqa: E402
 from backend.app.policy import check_dish_allowed  # noqa: E402
-from scripts.seed import seed_database  # noqa: E402
+from scripts.seed import resolve_data_dir, seed_database  # noqa: E402
 
 RESULTS_DIR = Path(__file__).resolve().parent / "results"
 
@@ -67,6 +68,8 @@ async def _evaluate_single_intent(intent: Dict[str, Any]) -> Dict[str, Any]:
     session_id = f"eval_{intent['id']}_{int(time.time() * 1000)}"
     turns = [intent["prompt"]] + list(intent.get("followups", []))
     total_tool_calls = 0
+    total_in_tokens = 0
+    total_out_tokens = 0
     asked_on_first = False
     last_state: Dict[str, Any] = {}
 
@@ -78,6 +81,9 @@ async def _evaluate_single_intent(intent: Dict[str, Any]) -> Dict[str, Any]:
             reset_session=(idx == 0),
         )
         total_tool_calls += len(state.get("tool_trace", []))
+        usage = state.get("token_usage") or {}
+        total_in_tokens += int(usage.get("input_tokens", 0))
+        total_out_tokens += int(usage.get("output_tokens", 0))
         if idx == 0:
             asked_on_first = bool(state.get("asked_clarifying_question"))
         last_state = state
@@ -154,6 +160,8 @@ async def _evaluate_single_intent(intent: Dict[str, Any]) -> Dict[str, Any]:
         "asked_on_first": asked_on_first,
         "ambiguous": is_ambig,
         "tool_calls": total_tool_calls,
+        "input_tokens": total_in_tokens,
+        "output_tokens": total_out_tokens,
         "latency_s": round(elapsed_s, 4),
         "failure_reason": failure_reason,
     }
@@ -169,6 +177,9 @@ async def run_once(intents: List[Dict[str, Any]]) -> Dict[str, Any]:
     violation_count = sum(len(r["violations"]) for r in results)
     clarify_hits = sum(1 for r in results if r["clarify_ok"])
     avg_tools = sum(r["tool_calls"] for r in results) / n if n else 0.0
+    total_in = sum(r["input_tokens"] for r in results)
+    total_out = sum(r["output_tokens"] for r in results)
+    total_cost = estimate_cost(total_in, total_out)
     latencies = [r["latency_s"] for r in results]
     failures = [r for r in results if not r["ok"]]
 
@@ -181,8 +192,10 @@ async def run_once(intents: List[Dict[str, Any]]) -> Dict[str, Any]:
         "avg_tool_calls": round(avg_tools, 2),
         "latency_p50_s": round(_percentile(latencies, 0.5), 4),
         "latency_p95_s": round(_percentile(latencies, 0.95), 4),
-        "cost_usd_per_task": 0.0,  # deterministic local runner; populated when LLM_PROVIDER!=deterministic
-        "cost_inr_per_task": 0.0,
+        "input_tokens": total_in,
+        "output_tokens": total_out,
+        "cost_usd_per_task": round(total_cost["usd"] / n, 6) if n else 0.0,
+        "cost_inr_per_task": round(total_cost["inr"] / n, 4) if n else 0.0,
         "failures": failures,
         "items": results,
     }
@@ -190,7 +203,7 @@ async def run_once(intents: List[Dict[str, Any]]) -> Dict[str, Any]:
 
 def render_markdown(summary: Dict[str, Any]) -> str:
     lines = [
-        "### Eval Summary",
+        f"### Eval Summary — `{summary['provider']}` on `{summary['dataset']}`",
         "",
         "| Metric | Value |",
         "| --- | --- |",
@@ -200,7 +213,7 @@ def render_markdown(summary: Dict[str, Any]) -> str:
         f"| Clarify accuracy | {summary['clarify_mean']*100:.1f}% |",
         f"| Avg tool calls / task | {summary['avg_tool_calls']:.2f} |",
         f"| Latency p50 / p95 | {summary['p50_s']:.3f}s / {summary['p95_s']:.3f}s |",
-        "| Cost / task (deterministic mode) | ₹0.00 / $0.00 |",
+        f"| Cost / task | ₹{summary['cost_inr_per_task']:.4f} / ${summary['cost_usd_per_task']:.6f} |",
         "",
     ]
     if summary["named_failures"]:
@@ -214,13 +227,23 @@ def render_markdown(summary: Dict[str, Any]) -> str:
 
 
 async def main_async(args: argparse.Namespace) -> None:
+    import os
+
+    os.environ["LLM_PROVIDER"] = args.provider
+    from backend.app.config import reset_settings_cache
+    reset_settings_cache()
+
     await init_db()
     await seed_database(reset=False)
 
-    intents_path = Path(args.intents)
+    if args.intents:
+        intents_path = Path(args.intents)
+    else:
+        intents_path = resolve_data_dir() / "intents.json"
     all_intents = json.loads(intents_path.read_text(encoding="utf-8"))
     selected = all_intents[: args.n]
 
+    dataset_label = args.dataset or ("synthetic" if "synthetic" in str(intents_path).lower() else "official")
     run_outputs = []
     for _ in range(args.runs):
         run_outputs.append(await run_once(selected))
@@ -229,6 +252,9 @@ async def main_async(args: argparse.Namespace) -> None:
     clarifies = [r["clarify_accuracy"] for r in run_outputs]
     summary = {
         "timestamp": datetime.now(timezone.utc).isoformat(),
+        "provider": args.provider,
+        "dataset": dataset_label,
+        "intents_file": str(intents_path),
         "seed": args.seed,
         "runs": args.runs,
         "n": len(selected),
@@ -239,23 +265,31 @@ async def main_async(args: argparse.Namespace) -> None:
         "avg_tool_calls": round(statistics.mean(r["avg_tool_calls"] for r in run_outputs), 2),
         "p50_s": round(statistics.mean(r["latency_p50_s"] for r in run_outputs), 4),
         "p95_s": round(statistics.mean(r["latency_p95_s"] for r in run_outputs), 4),
+        "cost_usd_per_task": round(statistics.mean(r["cost_usd_per_task"] for r in run_outputs), 6),
+        "cost_inr_per_task": round(statistics.mean(r["cost_inr_per_task"] for r in run_outputs), 4),
         "named_failures": run_outputs[-1]["failures"],
         "run_details": run_outputs,
     }
 
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-    date_tag = datetime.now(timezone.utc).strftime("%Y-%m-%d_%H%M%S")
-    out_file = RESULTS_DIR / f"{date_tag}.json"
+    date_tag = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    stem = f"{date_tag}_{args.provider}_{dataset_label}"
+    out_file = RESULTS_DIR / f"{stem}.json"
+    md_file = RESULTS_DIR / f"{stem}.md"
     out_file.write_text(json.dumps(summary, indent=2), encoding="utf-8")
 
     md = render_markdown(summary)
+    md_file.write_text(md + "\n", encoding="utf-8")
     print(md)
     print(f"\nSaved JSON report to {out_file}")
+    print(f"Saved Markdown report to {md_file}")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run Twiggy Genie end-to-end evals")
-    parser.add_argument("--intents", default="data/intents.json")
+    parser.add_argument("--intents", default=None, help="Auto-detects data/intents.json or data/synthetic/intents.json")
+    parser.add_argument("--provider", default="deterministic", help="deterministic | gemini | groq | openai")
+    parser.add_argument("--dataset", default=None, help="Dataset label used in report filename (e.g. synthetic | official)")
     parser.add_argument("--n", type=int, default=40)
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--seed", type=int, default=7)
