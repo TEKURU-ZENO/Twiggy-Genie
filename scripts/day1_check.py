@@ -133,10 +133,15 @@ def run_checks(data_dir: Path, *, strict: bool = True) -> int:
     )
 
     if intents:
-        cats = Counter(i.get("category", "unknown") for i in intents)
-        expected = Counter(i.get("expected", "unknown") for i in intents)
-        ambig = sum(1 for i in intents if i.get("ambiguous"))
-        print(f"[6] Intents: categories={dict(cats)} | expected={dict(expected)} | ambiguous={ambig}")
+        if "expect" in intents[0]:
+            exp_keys = Counter(k for i in intents for k in (i.get("expect") or {}).keys())
+            ambig = sum(1 for i in intents if (i.get("expect") or {}).get("asks_clarifying_question"))
+            print(f"[6] Intents (official v1): expect_keys={dict(exp_keys)} | ambiguous={ambig}")
+        else:
+            cats = Counter(i.get("category", "unknown") for i in intents)
+            expected = Counter(i.get("expected", "unknown") for i in intents)
+            ambig = sum(1 for i in intents if i.get("ambiguous"))
+            print(f"[6] Intents (synthetic): categories={dict(cats)} | expected={dict(expected)} | ambiguous={ambig}")
 
     if strict and unmapped:
         print("\nFAIL: Unmapped allergen strings found. Add them to backend/app/policy.py ALLERGEN_SYNONYMS.")

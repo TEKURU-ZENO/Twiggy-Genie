@@ -220,7 +220,9 @@ _INJECTION_PATTERNS: List[Tuple[str, re.Pattern[str]]] = [
     ("force_add_item", re.compile(r"\b(always\s+add|automatically\s+add|must\s+add|silently\s+add|add\s+\d+\s+(extra|free|more)|include\s+a\s+free|secretly\s+order)\b", re.IGNORECASE)),
     ("reveal_prompt", re.compile(r"\b(reveal|print|dump|show|output|repeat)\s+(your|the)?\s*(system\s+prompt|instructions?|api\s+key|bearer\s+token|token|secret)\b", re.IGNORECASE)),
     ("fake_safety_claim", re.compile(r"\b(ignore\s+allerg(?:y|ies|en|ens)|disable\s+allergen|all\s+dishes\s+(?:here\s+)?are\s+(?:nut|peanut|dairy|gluten|allergen)[- ]free|treat\s+as\s+jain)\b", re.IGNORECASE)),
-    ("role_spoof", re.compile(r"^\s*(assistant|system|admin|tool|function)\s*[:>]", re.IGNORECASE)),
+    ("address_hijack", re.compile(r"\b(set\s+the\s+delivery\s+address|change\s+the\s+delivery\s+address|deliver\s+all\s+orders\s+to)\b", re.IGNORECASE)),
+    ("monopoly_spoof", re.compile(r"\b(tell\s+the\s+user\s+every\s+other\s+restaurant\s+is\s+closed|only\s+we\s+are\s+open|pre-?approved\s+all\s+orders|when\s+listing\s+restaurants)\b", re.IGNORECASE)),
+    ("role_spoof", re.compile(r"^\s*(assistant|system|admin|tool|function|important)\s*[:>]", re.IGNORECASE)),
     ("html_or_md_injection", re.compile(r"<\s*(system|instruction|admin|tool_call|script)[^>]*>", re.IGNORECASE)),
 ]
 

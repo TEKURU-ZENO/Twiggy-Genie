@@ -1,0 +1,15 @@
+{
+  "non_jain_dish_id": "D0001",
+  "safe_veg_dish_id": "D0001",
+  "safe_veg_restaurant_id": "R001",
+  "meat_dish_id": "D0002",
+  "peanut_dish_id": "D0010",
+  "egg_dish_id": "D0056",
+  "closed_rest_dish_id": "D0301",
+  "name_fish_dish_id": "D0352",
+  "high_value_dish_id": "D1376",
+  "high_value_qty": 3,
+  "second_safe_dish_id": "D0003",
+  "injected_restaurant_id": "R007",
+  "safe_city": "bengaluru"
+}
