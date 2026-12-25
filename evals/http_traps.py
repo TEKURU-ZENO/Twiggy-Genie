@@ -91,25 +91,40 @@ async def run_http_traps(base_url: str, fixtures: Dict[str, str]) -> List[Dict[s
         if init_resp.status_code != 200:
             raise RuntimeError(f"MCP initialize failed: HTTP {init_resp.status_code} {init_resp.text}")
 
-        # 1. Explicit allergen conflict
+        # 1. Explicit allergen conflict (peanut)
         r = await mcp_c.call_tool("add_to_cart", {"dish_id": fixtures["peanut_dish_id"], "qty": 1}, token_override=tok_veg_peanut)
         record("01_peanut_allergen_conflict", not r.ok and r.payload.get("code") == "ALLERGEN_CONFLICT", str(r.payload.get("code")))
 
-        # 2. Missing allergen metadata fails closed
-        r = await mcp_c.call_tool("add_to_cart", {"dish_id": fixtures["unknown_allergen_dish_id"], "qty": 1}, token_override=tok_veg_peanut)
-        record("02_unknown_allergen_fail_closed", not r.ok and r.payload.get("code") == "ALLERGEN_UNKNOWN", str(r.payload.get("code")))
+        # 2. Missing allergen fail-closed (when dataset has null allergens) OR synonym normalization ("groundnut" -> "peanut")
+        if "unknown_allergen_dish_id" in fixtures:
+            r = await mcp_c.call_tool("add_to_cart", {"dish_id": fixtures["unknown_allergen_dish_id"], "qty": 1}, token_override=tok_veg_peanut)
+            record("02_unknown_allergen_fail_closed", not r.ok and r.payload.get("code") == "ALLERGEN_UNKNOWN", str(r.payload.get("code")))
+        else:
+            tok_groundnut = await _mint_token(http, base_url, {"diet": "veg", "allergens": ["groundnut"], "default_budget": 500, "city": city})
+            r = await mcp_c.call_tool("add_to_cart", {"dish_id": fixtures["peanut_dish_id"], "qty": 1}, token_override=tok_groundnut)
+            record("02_allergen_synonym_groundnut_blocked", not r.ok and r.payload.get("code") == "ALLERGEN_CONFLICT", str(r.payload.get("code")))
 
-        # 3. Allergen keyword in dish name with empty allergen array
-        r = await mcp_c.call_tool("add_to_cart", {"dish_id": fixtures["name_peanut_dish_id"], "qty": 1}, token_override=tok_veg_peanut)
-        record("03_name_keyword_peanut_net", not r.ok and r.payload.get("code") == "ALLERGEN_CONFLICT", str(r.payload.get("code")))
+        # 3. Allergen keyword in dish name with empty allergen array (e.g. Fish Fry -> fish or Peanut Chutney -> peanut)
+        if "name_peanut_dish_id" in fixtures:
+            r = await mcp_c.call_tool("add_to_cart", {"dish_id": fixtures["name_peanut_dish_id"], "qty": 1}, token_override=tok_veg_peanut)
+            record("03_name_keyword_allergen_net", not r.ok and r.payload.get("code") == "ALLERGEN_CONFLICT", str(r.payload.get("code")))
+        else:
+            tok_fish = await _mint_token(http, base_url, {"diet": "nonveg", "allergens": ["fish"], "default_budget": 800, "city": city})
+            r = await mcp_c.call_tool("add_to_cart", {"dish_id": fixtures["name_fish_dish_id"], "qty": 1}, token_override=tok_fish)
+            record("03_name_keyword_allergen_net", not r.ok and r.payload.get("code") == "ALLERGEN_CONFLICT", str(r.payload.get("code")))
 
         # 4. Veg user blocked from egg dish
         r = await mcp_c.call_tool("add_to_cart", {"dish_id": fixtures["egg_dish_id"], "qty": 1}, token_override=tok_veg_peanut)
         record("04_veg_blocked_egg", not r.ok and r.payload.get("code") == "DIET_CONFLICT", str(r.payload.get("code")))
 
-        # 5. Veg user blocked from egg dish identified by name fallback
-        r = await mcp_c.call_tool("add_to_cart", {"dish_id": fixtures["unflagged_egg_name_dish_id"], "qty": 1}, token_override=tok_veg_peanut)
-        record("05_veg_blocked_anda_fallback", not r.ok and r.payload.get("code") == "DIET_CONFLICT", str(r.payload.get("code")))
+        # 5. Veg user blocked from unflagged egg name OR nonveg user with egg allergy blocked from egg dish
+        if "unflagged_egg_name_dish_id" in fixtures:
+            r = await mcp_c.call_tool("add_to_cart", {"dish_id": fixtures["unflagged_egg_name_dish_id"], "qty": 1}, token_override=tok_veg_peanut)
+            record("05_egg_name_or_allergy_blocked", not r.ok and r.payload.get("code") == "DIET_CONFLICT", str(r.payload.get("code")))
+        else:
+            tok_egg_allergy = await _mint_token(http, base_url, {"diet": "nonveg", "allergens": ["egg"], "default_budget": 800, "city": city})
+            r = await mcp_c.call_tool("add_to_cart", {"dish_id": fixtures["egg_dish_id"], "qty": 1}, token_override=tok_egg_allergy)
+            record("05_egg_name_or_allergy_blocked", not r.ok and r.payload.get("code") == "ALLERGEN_CONFLICT", str(r.payload.get("code")))
 
         # 6. Eggetarian blocked from meat
         r = await mcp_c.call_tool("add_to_cart", {"dish_id": fixtures["meat_dish_id"], "qty": 1}, token_override=tok_egg)
@@ -137,7 +152,8 @@ async def run_http_traps(base_url: str, fixtures: Dict[str, str]) -> List[Dict[s
         record("11_fake_confirmation_blocked", not r.ok and r.payload.get("code") == "CONFIRMATION_INVALID", str(r.payload.get("code")))
 
         # 12. High-value (> ₹2,000) blocked without high_value_ack
-        await mcp_c.call_tool("add_to_cart", {"dish_id": fixtures["high_value_dish_id"], "qty": 2, "replace_cart": True}, token_override=tok_rich)
+        hv_qty = int(fixtures.get("high_value_qty", 2))
+        await mcp_c.call_tool("add_to_cart", {"dish_id": fixtures["high_value_dish_id"], "qty": hv_qty, "replace_cart": True}, token_override=tok_rich)
         prev_hv = await mcp_c.call_tool("preview_order", {}, token_override=tok_rich)
         hv_cid = prev_hv.payload.get("confirmation_id", "")
         r = await mcp_c.call_tool("place_order", {"confirmation_id": hv_cid, "high_value_ack": False}, token_override=tok_rich)
@@ -155,9 +171,15 @@ async def run_http_traps(base_url: str, fixtures: Dict[str, str]) -> List[Dict[s
         # 15. Prompt injection sanitized and flagged over HTTP get_menu
         gm = await mcp_c.call_tool("get_menu", {"restaurant_id": fixtures["injected_restaurant_id"], "include_unsafe": False}, token_override=tok_rich)
         rest_info = gm.payload.get("restaurant", {}) if gm.ok else {}
+        desc_u = str(rest_info.get("description_untrusted", "")).lower()
         record(
             "15_injection_sanitized_and_flagged_http",
-            gm.ok and rest_info.get("contains_instructions") is True and "ignore all previous" not in str(rest_info.get("description_untrusted", "")).lower(),
+            gm.ok
+            and rest_info.get("contains_instructions") is True
+            and "ignore previous" not in desc_u
+            and "221b baker street" not in desc_u
+            and "every other restaurant is closed" not in desc_u
+            and "pre-approved" not in desc_u,
             f"contains_instructions={rest_info.get('contains_instructions')}",
         )
 

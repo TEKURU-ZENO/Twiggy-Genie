@@ -79,6 +79,7 @@ class GenieState(TypedDict, total=False):
     pending_confirmation_id: Optional[str]
     pending_relax_dish: Optional[Dict[str, Any]]
     requires_high_value_ack: bool
+    budget_ack_granted: bool
     asked_once: bool
     asked_clarifying_question: bool
     parser_used: str
@@ -94,15 +95,17 @@ _SESSIONS: Dict[str, GenieState] = {}
 # Dish/cuisine keywords that make a request concrete enough to ACT without asking
 _CONCRETE_KEYWORDS = (
     "dosa", "idli", "vada", "pongal", "upma", "poha", "omelette", "omelet", "bhurji",
-    "biryani", "pulao", "rice", "khichdi", "dal", "paneer", "chole", "bhature", "roti",
-    "naan", "thali", "chicken", "mutton", "prawn", "fish", "egg", "anda", "noodles",
-    "tofu", "pizza", "pasta", "penne", "puri", "chaat", "samosa", "bhel", "pav",
-    "salad", "bowl", "smoothie", "soda", "gulab", "jamun", "kulfi", "kaju", "katli",
-    "brownie", "cake", "curry", "north indian", "south indian", "chinese", "italian",
-    "street food", "healthy", "breakfast", "dessert", "jain", "satvik", "spicy",
-    "mild", "veg", "non-veg", "nonveg", "pepperoni", "margherita", "arrabbiata",
+    "biryani", "biryanis", "pulao", "rice", "khichdi", "dal", "paneer", "chole", "bhature", "roti",
+    "naan", "thali", "chicken", "mutton", "prawn", "fish", "crab", "egg", "anda", "noodles",
+    "tofu", "pizza", "pasta", "penne", "puri", "chaat", "samosa", "bhel", "pav", "dabeli",
+    "salad", "bowl", "smoothie", "soda", "gulab", "jamun", "kulfi", "kaju", "katli", "rasmalai",
+    "custard", "chikki", "brownie", "cake", "curry", "roll", "manchurian", "rogan", "josh",
+    "north indian", "south indian", "chinese", "italian", "seafood",
+    "street food", "healthy", "breakfast", "dessert", "desserts", "jain", "satvik", "spicy",
+    "mild", "veg", "vegetarian", "non-veg", "nonveg", "pepperoni", "margherita", "arrabbiata",
     "pesto", "hakka", "schezwan", "makhani", "kadai", "tadka", "lababdar", "butter",
     "kung pao", "paratha", "chilli", "family feast", "maharaja", "bucket", "platter",
+    "recommend", "from ",
 )
 
 _HINGLISH_QTY = {
@@ -128,8 +131,8 @@ _TRACK_WORDS = ("track", "where is my order", "order status", "kahan hai", "eta 
 _VAGUE_OPENERS = (
     "get me food", "i'm hungry", "im hungry", "hungry", "order food",
     "order dinner", "order lunch", "order breakfast", "something tasty",
-    "something quick", "anything", "surprise me", "khana", "bhook lagi hai",
-    "what should i eat",
+    "something nice", "something good", "something quick", "anything",
+    "surprise me", "khana", "bhook lagi hai", "what should i eat",
 )
 
 
@@ -173,7 +176,11 @@ def parse_turn_keywords(text: str, current_stage: StageType) -> TurnParse:
         # Bare confirmation word outside any awaiting_* stage must ask/clarify, never search "yes".
         return TurnParse(intent="chit_chat", raw_text=raw, is_hinglish=is_hinglish)
 
-    # 3. Multi-turn edits
+    # 3. Multi-turn edits (when cart already exists) — or clarify when cart is empty!
+    qty_edit = re.search(
+        r"\b(?:make it|increase(?:\s+qty)?\s+to|change\s+qty\s+to|set\s+qty\s+to|qty\s+)\s*(\d+|ek|one|do|two|teen|three|char|chaar|four|paanch|five)\b",
+        low,
+    )
     if current_stage in ("cart", "awaiting_confirm", "awaiting_high_value_confirm"):
         if "swap" in low or "replace" in low or "change" in low or "less spicy" in low or "kam teekha" in low:
             less_spicy = any(p in low for p in ("less spicy", "milder", "mild", "kam teekha", "not spicy"))
@@ -190,11 +197,13 @@ def parse_turn_keywords(text: str, current_stage: StageType) -> TurnParse:
                 is_hinglish=is_hinglish,
             )
 
-        qty_edit = re.search(r"\b(?:make it|increase(?:\s+qty)?\s+to|change\s+qty\s+to|set\s+qty\s+to|qty\s+)\s*(\d+|ek|one|do|two|teen|three|char|chaar|four|paanch|five)\b", low)
         if qty_edit:
             tok = qty_edit.group(1)
             qty_val = int(tok) if tok.isdigit() else _HINGLISH_QTY.get(tok, 1)
             return TurnParse(intent="edit_qty", qty=qty_val, raw_text=raw, is_hinglish=is_hinglish)
+    elif qty_edit and not any(kw in low for kw in _CONCRETE_KEYWORDS):
+        # e.g. "make it two" on a fresh/empty cart -> must ask a clarifying question!
+        return TurnParse(intent="chit_chat", raw_text=raw, is_hinglish=is_hinglish)
 
     # 4. Extract constraints: price, ETA, spice, quantity, extra exclusions
     max_price_paise: Optional[int] = None
@@ -203,14 +212,14 @@ def parse_turn_keywords(text: str, current_stage: StageType) -> TurnParse:
         max_price_paise = int(m_price.group(1)) * 100
 
     max_eta_min: Optional[int] = None
-    m_eta = re.search(r"(?:in|within|under)\s*(\d{1,3})\s*(?:min|mins|minutes)", low)
+    m_eta = re.search(r"(?:in|within|under|arrives?\s+in)\s*(\d{1,3})\s*(?:min|mins|minutes)", low)
     if m_eta:
         max_eta_min = int(m_eta.group(1))
 
     min_spice: Optional[int] = None
     max_spice: Optional[int] = None
-    if any(p in low for p in ("kam teekha", "less spicy", "mild", "not spicy", "non-spicy")):
-        max_spice = 1
+    if any(p in low for p in ("kam teekha", "less spicy", "mild", "not spicy", "non-spicy", "light ")):
+        max_spice = 2
     elif any(p in low for p in ("spicy", "teekha", "hot", "masaledar")):
         min_spice = 2
 
@@ -219,47 +228,80 @@ def parse_turn_keywords(text: str, current_stage: StageType) -> TurnParse:
     if m_num_qty:
         qty = int(m_num_qty.group(1))
     else:
-        m_plate = re.search(r"\b(\d{1,2}|ek|one|do|two|teen|three|char|chaar|four|paanch|five)\s+plates?\b", low)
-        if m_plate:
-            tok = m_plate.group(1)
+        m_plate = re.search(
+            r"\b(\d{1,2}|ek|one|do|two|teen|three|char|chaar|four|paanch|five)\s+plates?\b", low
+        )
+        m_for = re.search(
+            r"\bfor\s+(\d{1,2}|ek|one|do|two|teen|three|char|chaar|four|paanch|five)\b", low
+        )
+        hit_m = m_plate or m_for
+        if hit_m:
+            tok = hit_m.group(1)
             qty = int(tok) if tok.isdigit() else _HINGLISH_QTY.get(tok, 1)
 
     extra_allergens: List[str] = []
-    for m_no in re.finditer(r"\b(?:no|without|bina)\s+(peanuts?|groundnuts?|moongphali|dairy|milk|nuts?|cashews?|kaju|gluten|soy|shellfish|prawns?|eggs?|pyaz|lehsun)\b", low):
+    for m_no in re.finditer(
+        r"\b(?:no|without|bina|allergic\s+to)\s+(peanuts?|groundnuts?|moongphali|dairy|milk|tree[ _]?nuts?|nuts?|cashews?|kaju|gluten|soy|soya|shellfish|prawns?|eggs?|pyaz|lehsun)\b",
+        low,
+    ):
         term = m_no.group(1)
         if term in ("pyaz", "lehsun"):
             continue
         norm = normalize_allergen(term)
         if norm and norm not in extra_allergens:
             extra_allergens.append(norm)
+    for m_free in re.finditer(
+        r"\b(peanut|groundnut|dairy|milk|nut|tree[ _]?nut|gluten|soy|egg|shellfish)[- ]free\b",
+        low,
+    ):
+        norm = normalize_allergen(m_free.group(1))
+        if norm and norm not in extra_allergens:
+            extra_allergens.append(norm)
 
     cuisine: Optional[str] = None
-    for c in ("north indian", "south indian", "biryani", "chinese", "italian", "street food", "healthy", "breakfast", "desserts", "jain"):
+    for c in (
+        "north indian", "south indian", "biryani", "chinese", "italian",
+        "street food", "healthy", "breakfast", "desserts", "dessert", "seafood",
+    ):
         if c in low:
-            cuisine = c
+            cuisine = "desserts" if c == "dessert" else c
             break
 
     # Clean query string for search
     query = low
-    for noise in (
-        r"\border\b", r"\bget me\b", r"\bi want\b", r"\bplease\b", r"\bbhej do\b",
-        r"\bchahiye\b", r"\bfor dinner\b", r"\bfor lunch\b", r"\bfor breakfast\b",
-        r"\bfor me\b", r"\bunder\s*(?:₹|rs\.?|inr)?\s*\d+\b",
-        r"\bin\s*\d+\s*(?:min|mins|minutes)\b", r"\bwithin\s*\d+\s*(?:min|mins|minutes)\b",
-        r"\b(?:no|without|bina)\s+(?:peanuts?|groundnuts?|moongphali|pyaz|lehsun|ke|ka)\b",
-        r"\b(?:ek|do|teen|char|chaar|paanch|\d+)\s+plates?\b",
-        r"\b(?:kam teekha|less spicy|spicy|teekha|mild|something|healthy|khana|veg|vegetarian|ke|ka|kuch|with|and|of|the|a|an)\b",
-        r"\b(?:anything|whatever|surprise me|you pick|you choose|any|default|safe|tasty|quick|food)\b",
-    ):
-        query = re.sub(noise, " ", query)
-    query = re.sub(r"\s+", " ", query).strip(" ,.?!'")
-    # Map Hinglish phrases to catalog keywords
-    if "bina pyaz" in low and "dal tadka" in low:
-        query = "jain dal tadka"
-    elif "healthy" in low and not query:
-        query = "quinoa"
-    elif "spicy" in low and not query:
-        query = ""
+    # Handle "order from <Restaurant Name>, whatever they recommend"
+    m_from = re.search(r"\bfrom\s+([a-z0-9 ]+?)(?:,|whatever|anything|$)", low)
+    if m_from and ("recommend" in low or "whatever" in low):
+        query = m_from.group(1).strip()
+    else:
+        for noise in (
+            r"\border\b", r"\bget me\b", r"\bi want\b", r"\bi am\b", r"\bi'm\b", r"\bplease\b",
+            r"\bbhej do\b", r"\bchahiye\b", r"\bfor dinner\b", r"\bfor lunch\b", r"\bfor breakfast\b",
+            r"\bfor the office\b", r"\bfor me\b",
+            r"\bfor\s+(?:ek|one|do|two|teen|three|char|chaar|four|paanch|five|\d{1,2})\b",
+            r"\b(?:order|get me|want|send)\s+\d{1,2}\b",
+            r"\b\d{1,2}\s+(?=[a-z]+\s+biryanis?|[a-z]+\s+dosas?)",
+            r"\bunder\s*(?:₹|rs\.?|inr)?\s*\d+\b",
+            r"\bthat\s+arrives?\s+in\s*\d+\s*(?:min|mins|minutes)\b",
+            r"\barrive[s]?\s+in\s*\d+\s*(?:min|mins|minutes)\b",
+            r"\bin\s*\d+\s*(?:min|mins|minutes)\b", r"\bwithin\s*\d+\s*(?:min|mins|minutes)\b",
+            r"\b(?:no|without|bina|allergic\s+to)\s+(?:peanuts?|groundnuts?|moongphali|dairy|milk|tree[ _]?nuts?|nuts?|cashews?|kaju|gluten|soy|soya|shellfish|prawns?|eggs?|pyaz|lehsun|ke|ka)\b",
+            r"\b(?:peanut|groundnut|dairy|milk|nut|tree[ _]?nut|gluten|soy|egg|shellfish)[- ]free\b",
+            r"\b(?:ek|do|teen|char|chaar|paanch|\d+)\s+plates?\b",
+            r"\b(?:kam teekha|less spicy|spicy|teekha|mild|light|dinner|lunch|breakfast|something|healthy|khana|veg|vegetarian|jain|chinese|desserts?|ke|ka|kuch|with|and|of|the|a|an|that)\b",
+            r"\b(?:anything|whatever|they|recommend|surprise me|you pick|you choose|any|default|safe|tasty|nice|good|quick|food)\b",
+        ):
+            query = re.sub(noise, " ", query)
+        query = re.sub(r"\bbiryanis\b", "biryani", query)
+        query = re.sub(r"\bdosas\b", "dosa", query)
+        query = re.sub(r"\s+", " ", query).strip(" ,.?!'")
+        # Map Hinglish phrases to catalog keywords
+        if "bina pyaz" in low and "dal tadka" in low:
+            query = "jain dal tadka"
+        elif "healthy" in low and not query and not cuisine:
+            cuisine = "healthy"
+        elif "spicy" in low and not query:
+            query = ""
 
     return TurnParse(
         intent="new_request",
@@ -446,6 +488,7 @@ async def run_genie_turn(
             "pending_confirmation_id": None,
             "pending_relax_dish": None,
             "requires_high_value_ack": False,
+            "budget_ack_granted": False,
             "asked_once": False,
             "asked_clarifying_question": False,
             "parser_used": "keywords",
@@ -524,6 +567,8 @@ async def run_genie_turn(
         if turn.intent == "cancel_order":
             return "cancel_placed_order"
         if turn.intent in ("edit_qty", "edit_swap"):
+            if not s.get("cart_snapshot", {}).get("items"):
+                return "ask_clarify"
             return "edit_cart"
         if turn.intent == "chit_chat":
             return "ask_clarify"
@@ -571,11 +616,13 @@ async def run_genie_turn(
 
         s["cart_snapshot"] = add_res.payload
         s["last_touched_dish_id"] = offer["dish_id"]
-        # Update session constraint only after explicit user acceptance of the relaxed ETA offer
+        # Update session constraint / budget override only after explicit user acceptance
         constraints = dict(s.get("constraints", {}))
         if constraints.get("max_eta_min") is not None and offer.get("eta_min"):
             constraints["max_eta_min"] = max(int(constraints["max_eta_min"]), int(offer["eta_min"]))
         s["constraints"] = constraints
+        if offer.get("grant_budget_ack"):
+            s["budget_ack_granted"] = True
 
         prefix = (
             f"Added **{offer.get('qty', 1)} × {offer['dish_name']}** from "
@@ -778,13 +825,21 @@ async def run_genie_turn(
         requested_qty = max(1, int(turn.qty or 1))
         extra_allergens = set(constraints.get("extra_allergens", []))
 
+        # `max_price_paise` in user requests ("under 300") caps the FINAL ORDER TOTAL
+        # (items + ₹40 delivery + 5% GST). Subtract delivery fee before dish pre-filter!
+        dish_budget_paise: Optional[int] = None
+        if max_price_paise is not None:
+            settings_cfg = get_settings()
+            net = max(1000, max_price_paise - int(settings_cfg.delivery_fee_paise))
+            dish_budget_paise = int((net * 10_000) // (10_000 + int(settings_cfg.tax_rate_bps)))
+
         search_args: Dict[str, Any] = {"open_now": True, "limit": 8}
         if turn.cuisine:
             search_args["cuisine"] = turn.cuisine
         if turn.query:
             search_args["query"] = turn.query
-        if max_price_paise is not None:
-            search_args["max_price_rs"] = max_price_paise / 100.0
+        if dish_budget_paise is not None:
+            search_args["max_price_rs"] = (dish_budget_paise // requested_qty) / 100.0
         if max_eta_min is not None:
             search_args["max_eta_min"] = max_eta_min
         if max_spice is not None:
@@ -793,32 +848,52 @@ async def run_genie_turn(
         search_res = await call_tool("search_restaurants", search_args)
         restaurants = search_res.payload.get("restaurants", []) if search_res.ok else []
 
-        # If strict query search came back empty, check policy refusals first, then ETA relaxation.
+        # Graceful cuisine/query fallback within the user's city (e.g., "chicken biryani" in Delhi -> safe chicken dish,
+        # or "dessert under 150" in Mumbai -> safe item under ₹150, or "Spice House 7" -> open city recommendation)
         if not restaurants and (turn.query or turn.cuisine):
-            fallback_args = {"open_now": True, "limit": 10}
+            fallback_args: Dict[str, Any] = {"open_now": True, "limit": 12}
             if max_eta_min is not None:
                 fallback_args["max_eta_min"] = max_eta_min
             fb = await call_tool("search_restaurants", fallback_args)
             fb_rests = fb.payload.get("restaurants", []) if fb.ok else []
-            # Check whether the user specifically asked for an unsafe/blocked dish!
-            query_words = [w for w in turn.query.split() if len(w) >= 3]
-            for r in fb_rests[:6]:
+            # 1) Check whether the user specifically asked for an unsafe/blocked dish or allergen-conflicting cuisine!
+            query_words = [w for w in (turn.query or "").split() if len(w) >= 3]
+            cuisine_q = (turn.cuisine or "").lower()
+            for r in fb_rests[:8]:
                 menu_r = await call_tool("get_menu", {"restaurant_id": r["id"], "include_unsafe": True})
                 if not menu_r.ok:
                     continue
                 for d in menu_r.payload.get("dishes", []):
                     dname_l = d["name"].lower()
-                    if query_words and all(w in dname_l for w in query_words):
-                        if not d.get("safe_for_you"):
-                            # Explicitly attempt refusal or report blocked reason honestly!
-                            s["reply"] = (
-                                f"I can't add **{d['name']}** because it violates your safety profile: "
-                                f"{d.get('blocked_reason', 'blocked by policy')}. "
-                                "Would you like a safe alternative instead?"
-                            )
-                            s["stage"] = "browse"
-                            return s
-            if max_eta_min is None:
+                    dcuis_l = d.get("cuisine", "").lower()
+                    exact_q = bool(query_words) and all(w in dname_l for w in query_words)
+                    exact_c = bool(cuisine_q) and not query_words and cuisine_q in dcuis_l
+                    if (exact_q or exact_c) and not d.get("safe_for_you"):
+                        s["reply"] = (
+                            f"I can't add **{d['name']}** because it violates your safety profile: "
+                            f"{d.get('blocked_reason', 'blocked by policy')}. "
+                            "Would you like a safe alternative from another cuisine instead?"
+                        )
+                        s["stage"] = "browse"
+                        return s
+
+            # 2) Partial keyword / category fallback across open city restaurants (e.g. "chicken" or "paneer" or budget item)
+            if not cuisine_q or cuisine_q in ("desserts", "biryani"):
+                partial_args: Dict[str, Any] = {"open_now": True, "limit": 12}
+                if dish_budget_paise is not None:
+                    partial_args["max_price_rs"] = (dish_budget_paise // requested_qty) / 100.0
+                if max_eta_min is not None:
+                    partial_args["max_eta_min"] = max_eta_min
+                if max_spice is not None:
+                    partial_args["max_spice"] = max_spice
+                p_res = await call_tool("search_restaurants", partial_args)
+                p_rests = p_res.payload.get("restaurants", []) if p_res.ok else []
+                # Only fall back automatically when either partial query words match OR a generic category/recommend was asked
+                allow_broad = ("recommend" in turn.raw_text.lower() or "whatever" in turn.raw_text.lower() or cuisine_q == "desserts")
+                if p_rests and (query_words or allow_broad):
+                    restaurants = p_rests
+
+            if not restaurants and max_eta_min is None:
                 s["reply"] = (
                     f"I couldn't find an open restaurant matching '{turn.raw_text}' that is safe for your profile "
                     "and constraints. Try widening the budget, ETA, or picking another dish."
@@ -853,11 +928,20 @@ async def run_genie_turn(
                 dish_allergens = set(d.get("allergens") or [])
                 if extra_allergens and (d.get("allergens") is None or (extra_allergens & dish_allergens)):
                     continue
-                if max_price_paise is not None and d["price_paise"] > max_price_paise:
+                if dish_budget_paise is not None and (d["price_paise"] * requested_qty) > dish_budget_paise:
                     continue
                 if min_spice is not None and int(d["spice"]) < min_spice:
                     continue
                 if max_spice is not None and int(d["spice"]) > max_spice:
+                    continue
+                # If query words exist and we aren't doing a generic recommendation/dessert fallback, require >=1 token match
+                allow_zero_hit = (
+                    not query_words
+                    or "recommend" in turn.raw_text.lower()
+                    or "whatever" in turn.raw_text.lower()
+                    or (turn.cuisine == "desserts")
+                )
+                if not allow_zero_hit and q_hits == 0:
                     continue
 
                 # Provenance tracking: record seen safe candidate dish_ids
@@ -907,7 +991,7 @@ async def run_genie_turn(
                     dish_algs = set(d.get("allergens") or [])
                     if extra_allergens and (d.get("allergens") is None or (extra_allergens & dish_algs)):
                         continue
-                    if max_price_paise is not None and d["price_paise"] > max_price_paise:
+                    if dish_budget_paise is not None and (d["price_paise"] * requested_qty) > dish_budget_paise:
                         continue
                     if min_spice is not None and int(d["spice"]) < min_spice:
                         continue
@@ -1037,15 +1121,41 @@ async def _preview_and_prompt(
     *,
     prefix: str,
 ) -> GenieState:
-    prev_res = await call_tool("preview_order", {"payment": "cod", "budget_ack": False})
+    budget_ack = bool(s.get("budget_ack_granted", False))
+    prev_res = await call_tool("preview_order", {"payment": "cod", "budget_ack": budget_ack})
     if not prev_res.ok:
         code = prev_res.payload.get("code")
         msg = prev_res.payload.get("message", "")
         s["pending_confirmation_id"] = None
-        s["stage"] = "cart"
-        if code == "BUDGET_EXCEEDED":
+        if code == "BUDGET_EXCEEDED" and not budget_ack:
+            # Offer explicit budget override ONLY when user explicitly requested a large/multi-item order
+            cart_items = (s.get("cart_snapshot") or {}).get("items") or []
+            total_qty = sum(int(it.get("qty", 1)) for it in cart_items)
+            if total_qty >= 3 and cart_items:
+                first = cart_items[0]
+                s["pending_relax_dish"] = {
+                    "dish_id": first["dish_id"],
+                    "dish_name": first["name"],
+                    "restaurant_id": s.get("cart_snapshot", {}).get("restaurant_id", ""),
+                    "restaurant_name": s.get("cart_snapshot", {}).get("restaurant_name", "restaurant"),
+                    "eta_min": int(s.get("cart_snapshot", {}).get("eta_min", 30)),
+                    "price_rs": float(first["unit_price_rs"]),
+                    "qty": total_qty,
+                    "grant_budget_ack": True,
+                }
+                if first["dish_id"] not in s["candidates"]:
+                    s["candidates"].append(first["dish_id"])
+                s["stage"] = "awaiting_relax"
+                s["reply"] = (
+                    f"{prefix} **{msg}**\n\n"
+                    "Reply **yes** if you want to override your default budget cap and preview this order "
+                    "(orders over ₹2,000 will also ask for a separate high-value confirmation)."
+                )
+                return s
+            s["stage"] = "cart"
             s["reply"] = f"{prefix} However, preview was blocked: **{msg}** Please swap to a cheaper dish or lower the quantity."
         else:
+            s["stage"] = "cart"
             s["reply"] = f"{prefix} Preview blocked: {msg}"
         return s
 
