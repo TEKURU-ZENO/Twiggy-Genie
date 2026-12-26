@@ -2,14 +2,15 @@ export default {
   content: ["./index.html", "./src/**/*.{js,jsx,ts,tsx}"],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['"Anek Latin Variable"', '"Segoe UI"', "system-ui", "sans-serif"],
+      },
       colors: {
-        brand: {
-          50: "#fff7ed",
-          100: "#ffedd5",
-          500: "#f97316",
-          600: "#ea580c",
-          700: "#c2410c",
-        },
+        steel: { DEFAULT: "#E6EBED", dark: "#C9D3D6", deep: "#51626A" },
+        leaf: { DEFAULT: "#14583A", deep: "#0D4029", vein: "#1F6E4A", mist: "#CFE5D6" },
+        turmeric: { DEFAULT: "#F6B92B", dark: "#E0A212" },
+        chilli: { DEFAULT: "#A92C1A", wash: "#F8E3DF" },
+        ink: "#13231C",
       },
     },
   },

@@ -12,6 +12,7 @@ import logging
 from typing import Any, Callable, Coroutine, Dict, List, Optional
 
 from mcp.server import MCPServer
+from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import CallToolResult, TextContent
 
 from backend.app import commerce
@@ -21,6 +22,7 @@ from backend.app.auth import (
     resolve_user_from_token,
     set_current_user_id,
 )
+from backend.app.config import get_settings
 from backend.app.db import get_session_factory
 from backend.app.errors import DomainError, ErrorCode, error_payload
 
@@ -372,6 +374,11 @@ def build_mcp_asgi_app() -> BearerAuthMCPApp:
         streamable_http_path="/",
         json_response=True,
         stateless_http=True,
+        # The SDK only accepts localhost Host headers by default, which answers 421 once deployed.
+        transport_security=TransportSecuritySettings(
+            allowed_hosts=get_settings().mcp_allowed_host_list,
+            allowed_origins=["http://127.0.0.1:*", "http://localhost:*", "http://[::1]:*"],
+        ),
     )
     return BearerAuthMCPApp(starlette_app)
 

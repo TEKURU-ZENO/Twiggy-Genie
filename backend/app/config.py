@@ -100,6 +100,10 @@ class Settings(BaseSettings):
     # LLM & agent tool transport config
     genie_tool_transport: str = "direct"  # direct | http (use http in production)
     mcp_self_url: str = "http://127.0.0.1:8000"
+    # Public hostnames allowed to reach /mcp (comma separated). Localhost is always allowed,
+    # and Render sets RENDER_EXTERNAL_HOSTNAME automatically.
+    mcp_allowed_hosts: str = ""
+    render_external_hostname: str = ""
     llm_provider: str = "deterministic"  # deterministic | gemini | groq | openai
     llm_model: str = "gemini-2.5-flash"
     llm_parser_model: str = "gemini-2.5-flash"
@@ -124,6 +128,11 @@ class Settings(BaseSettings):
     @property
     def cors_origin_list(self) -> List[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+    @property
+    def mcp_allowed_host_list(self) -> List[str]:
+        extra = [*self.mcp_allowed_hosts.split(","), self.render_external_hostname]
+        return ["127.0.0.1:*", "localhost:*", "[::1]:*", *(h.strip() for h in extra if h.strip())]
 
     @property
     def is_postgres(self) -> bool:

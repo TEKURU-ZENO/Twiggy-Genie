@@ -1,141 +1,40 @@
 import React, { useEffect, useRef, useState } from "react";
-import {
-  ShieldCheck,
-  ShieldAlert,
-  Send,
-  ShoppingCart,
-  Trash2,
-  KeyRound,
-  Copy,
-  Check,
-  Clock,
-  Sparkles,
-  Terminal,
-} from "lucide-react";
+import { X } from "lucide-react";
 import { api, getToken, setToken } from "./api";
+import { DINERS } from "./demo";
+import Chat from "./components/Chat";
+import Connect from "./components/Connect";
+import DinerMenu from "./components/DinerMenu";
+import OrderPanel, { LeafVeins } from "./components/OrderPanel";
+import Orders from "./components/Orders";
+import { DietMark, isActive, rupees, statusLabel } from "./components/ui";
 
-const DEMO_PROFILES = [
-  {
-    label: "Veg + Peanut Allergy",
-    diet: "veg",
-    allergens: ["peanut"],
-    default_budget: 600,
-    city: "bengaluru",
-    name: "Dev (Veg + Peanut)",
-  },
-  {
-    label: "Jain",
-    diet: "jain",
-    allergens: [],
-    default_budget: 800,
-    city: "mumbai",
-    name: "Asha (Jain)",
-  },
-  {
-    label: "Non-Veg (High Limit)",
-    diet: "nonveg",
-    allergens: [],
-    default_budget: 4000,
-    city: "delhi",
-    name: "Rohan (Non-Veg)",
-  },
+const EMPTY_CART = { items: [], total_rs: 0, item_count: 0 };
+const TABS = [
+  { id: "chat", label: "Order" },
+  { id: "orders", label: "My orders" },
+  { id: "connect", label: "Connect to Claude" },
 ];
-
-const QUICK_PROMPTS = [
-  "Order something veg and spicy under 300 in 30 minutes",
-  "Order poha with peanuts",
-  "Order chicken biryani",
-  "Do plate masala dosa bhej do",
-  "Get me food",
-  "Order 2 family feast biryani bucket",
-];
-
-function Badge({ ok, children }) {
-  return (
-    <span
-      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${
-        ok
-          ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200"
-          : "bg-rose-50 text-rose-700 ring-1 ring-rose-200"
-      }`}
-    >
-      {ok ? <ShieldCheck className="h-3 w-3" /> : <ShieldAlert className="h-3 w-3" />}
-      {children}
-    </span>
-  );
-}
 
 export default function App() {
   const [tab, setTab] = useState("chat");
   const [user, setUser] = useState(null);
   const [sessionId, setSessionId] = useState(null);
   const [stage, setStage] = useState("browse");
-  const [lastParser, setLastParser] = useState("keywords");
-  const [pendingConf, setPendingConf] = useState(null);
-  const [highValueAck, setHighValueAck] = useState(false);
-  const [cart, setCart] = useState({ items: [], total_rs: 0, item_count: 0 });
+  const [pending, setPending] = useState(null);
+  const [cart, setCart] = useState(EMPTY_CART);
   const [orders, setOrders] = useState([]);
   const [usual, setUsual] = useState(null);
-  const [messages, setMessages] = useState([
-    {
-      role: "assistant",
-      content:
-        "Hi! I'm **Twiggy Genie**. Every allergen, diet, budget, and confirmation rule is enforced in code inside `policy.py` and the stateless MCP server at `/mcp`. Try ordering a safe dish, testing a guardrail trap, or switching to Hinglish!",
-      trace: [],
-    },
-  ]);
-  const [input, setInput] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
   const [tokens, setTokens] = useState([]);
-  const [mintedToken, setMintedToken] = useState("");
-  const [copied, setCopied] = useState(false);
-  const bottomRef = useRef(null);
+  const [messages, setMessages] = useState([]);
+  const [busy, setBusy] = useState(true);
+  const [sending, setSending] = useState(false);
+  const [slow, setSlow] = useState(false);
+  const [error, setError] = useState("");
+  const booted = useRef(false);
+  const sheet = useRef(null);
 
-  async function bootstrap() {
-    setError("");
-    try {
-      if (getToken()) {
-        const me = await api.me();
-        setUser(me);
-        await refreshSidePanels();
-        return;
-      }
-    } catch {
-      setToken("");
-    }
-    await switchProfile(DEMO_PROFILES[0]);
-  }
-
-  async function switchProfile(prof) {
-    setBusy(true);
-    setError("");
-    try {
-      const res = await api.mintQuickEvalProfile(prof);
-      setToken(res.token);
-      const me = await api.me();
-      setUser(me);
-      setSessionId(null);
-      setStage("browse");
-      setPendingConf(null);
-      setHighValueAck(false);
-      setCart({ items: [], total_rs: 0, item_count: 0 });
-      setMessages([
-        {
-          role: "assistant",
-          content: `Switched profile to **${me.name}** (diet: \`${me.diet}\`, allergens: \`${me.allergens.join(", ") || "none"}\`, budget: ₹${me.default_budget_rs}, city: ${me.city}).`,
-          trace: [],
-        },
-      ]);
-      await refreshSidePanels();
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function refreshSidePanels() {
+  async function refresh() {
     try {
       const [c, o, t] = await Promise.all([api.cart(), api.orders(), api.listTokens()]);
       setCart(c);
@@ -143,513 +42,268 @@ export default function App() {
       setUsual(o.usual || null);
       setTokens(t || []);
     } catch {
-      // ignore transient startup errors
+      // The next action or live update refreshes these again.
     }
   }
 
-  useEffect(() => {
-    bootstrap();
-  }, []);
+  async function signInAs(profile) {
+    const res = await api.mintQuickEvalProfile(profile);
+    setToken(res.token);
+    setUser(await api.me());
+    setSessionId(null);
+    setStage("browse");
+    setPending(null);
+    setCart(EMPTY_CART);
+    setOrders([]);
+    setMessages([]);
+    await refresh();
+  }
 
-  useEffect(() => {
-    if (!user) return;
-    const es = new EventSource(api.streamUrl());
-    es.addEventListener("order_status", () => {
-      refreshSidePanels();
-    });
-    return () => es.close();
-  }, [user?.id]);
-
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
-
-  async function sendMessage(text) {
-    const trimmed = (text ?? input).trim();
-    if (!trimmed || busy) return;
-    setInput("");
-    setError("");
-    setMessages((prev) => [...prev, { role: "user", content: trimmed, trace: [] }]);
+  // Runs one user action at a time and reports a failure in the banner.
+  async function run(action) {
     setBusy(true);
+    setError("");
     try {
-      const res = await api.chat(trimmed, sessionId);
-      setSessionId(res.session_id);
-      setStage(res.stage);
-      setLastParser(res.parser_used || "keywords");
-      setPendingConf(res.pending_confirmation_id);
-      setHighValueAck(Boolean(res.requires_high_value_ack));
-      setCart(res.cart || { items: [], total_rs: 0, item_count: 0 });
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: "assistant",
-          content: res.reply,
-          trace: res.tool_trace || [],
-        },
-      ]);
-      if (res.stage === "ordered") {
-        await refreshSidePanels();
-      }
+      return await action();
     } catch (err) {
       setError(err.message);
+      return undefined;
     } finally {
       setBusy(false);
     }
   }
 
-  async function handleClearCart() {
-    try {
-      const c = await api.clearCart();
-      setCart(c);
-      setPendingConf(null);
-      setStage("browse");
-    } catch (err) {
-      setError(err.message);
+  function connect() {
+    return run(async () => {
+      if (getToken()) {
+        try {
+          setUser(await api.me());
+          await refresh();
+          return;
+        } catch (err) {
+          if (err.status !== 401) throw err;
+          setToken("");
+        }
+      }
+      await signInAs(DINERS[0].profile);
+    });
+  }
+
+  useEffect(() => {
+    if (booted.current) return;
+    booted.current = true;
+    connect();
+  }, []);
+
+  useEffect(() => {
+    if (user || !busy) {
+      setSlow(false);
+      return;
     }
-  }
+    const timer = setTimeout(() => setSlow(true), 2500);
+    return () => clearTimeout(timer);
+  }, [user, busy]);
 
-  async function handleCancelOrder(orderId) {
-    try {
-      await api.cancelOrder(orderId);
-      await refreshSidePanels();
-    } catch (err) {
-      setError(err.message);
-    }
-  }
+  useEffect(() => {
+    if (!user) return;
+    const es = new EventSource(api.streamUrl());
+    es.addEventListener("order_status", refresh);
+    return () => es.close();
+  }, [user?.id]);
 
-  async function handleMintMcpToken() {
-    try {
-      const res = await api.mintMcpToken("Claude Desktop");
-      setMintedToken(res.token);
-      await refreshSidePanels();
-    } catch (err) {
-      setError(err.message);
-    }
-  }
-
-  async function handleRevoke(prefix) {
-    try {
-      await api.revokeToken(prefix);
-      await refreshSidePanels();
-    } catch (err) {
-      setError(err.message);
-    }
-  }
-
-  function copyText(text) {
-    navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1600);
-  }
-
-  const claudeConfig = JSON.stringify(
-    {
-      mcpServers: {
-        "twiggy-genie": {
-          url: api.mcpUrl(),
-          headers: {
-            Authorization: `Bearer ${mintedToken || "<YOUR_MCP_TOKEN>"}`,
-          },
+  async function send(text) {
+    const message = text.trim();
+    if (!message || busy) return;
+    setTab("chat");
+    setMessages((prev) => [...prev, { role: "user", content: message }]);
+    setSending(true);
+    await run(async () => {
+      const res = await api.chat(message, sessionId);
+      setSessionId(res.session_id);
+      setStage(res.stage);
+      setPending(res.pending_confirmation_id);
+      setCart(res.cart);
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: "assistant",
+          content: res.reply,
+          trace: res.tool_trace,
+          parser: res.parser_used,
+          stage: res.stage,
         },
-      },
-    },
-    null,
-    2
+      ]);
+      await refresh();
+    });
+    setSending(false);
+  }
+
+  const clearCart = () =>
+    run(async () => {
+      setCart(await api.clearCart());
+      setPending(null);
+      setStage("browse");
+    });
+
+  const cancelOrder = (id) =>
+    run(async () => {
+      try {
+        await api.cancelOrder(id);
+      } finally {
+        await refresh();
+      }
+    });
+
+  const mintToken = () =>
+    run(async () => {
+      const res = await api.mintMcpToken("Claude");
+      await refresh();
+      return res.token;
+    });
+
+  const revokeToken = (prefix) =>
+    run(async () => {
+      await api.revokeToken(prefix);
+      // Revoking the token this page signed in with ends the session, so check it still works.
+      try {
+        await api.me();
+      } catch (err) {
+        if (err.status !== 401) throw err;
+        await signInAs(DINERS[0].profile);
+        return;
+      }
+      await refresh();
+    });
+
+  const active = orders.find(isActive);
+  const panel = (
+    <OrderPanel
+      user={user}
+      cart={cart}
+      active={active}
+      usual={usual}
+      pending={pending}
+      stage={stage}
+      busy={busy}
+      onSend={(text) => {
+        // Keep the sheet open when a second confirmation may follow.
+        if (!pending || text === "no") sheet.current?.close();
+        send(text);
+      }}
+      onClear={clearCart}
+      onCancel={cancelOrder}
+    />
   );
 
-  return (
-    <div className="min-h-screen bg-slate-50">
-      {/* Header */}
-      <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-500 text-white shadow-sm">
-              <Sparkles className="h-5 w-5" />
-            </div>
-            <div>
-              <h1 className="text-base font-bold leading-tight text-slate-900">Twiggy Genie</h1>
-              <p className="text-xs text-slate-500">Policy-enforced food ordering · MCP + LangGraph</p>
-            </div>
-          </div>
+  const barLabel = cart.items?.length
+    ? [`${cart.item_count} ${cart.item_count === 1 ? "item" : "items"}, ${rupees(cart.total_rs)}`, pending ? "Review and place" : "View cart"]
+    : active
+      ? [`${statusLabel(active.status)}, ${active.eta_remaining_min} min to go`, "Track order"]
+      : null;
 
-          {/* Profile Switcher */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            {DEMO_PROFILES.map((p) => {
-              const active = user?.diet === p.diet && user?.city === p.city;
-              return (
+  return (
+    <div className="flex h-dvh overflow-hidden">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="px-4 pt-3 sm:px-8 sm:pt-5">
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
+            <p className="type-wide flex items-center gap-2.5 text-xl font-extrabold tracking-[-0.01em]">
+              <DietMark veg className="h-6 w-6" />
+              Twiggy Genie
+            </p>
+            <div className="lg:hidden">
+              <DinerMenu compact user={user} busy={busy} onSwitch={(p) => run(() => signInAs(p))} />
+            </div>
+            <nav aria-label="Main" className="-mx-1 flex w-full gap-1 sm:w-auto">
+              {TABS.map((t) => (
                 <button
-                  key={p.label}
-                  onClick={() => switchProfile(p)}
-                  disabled={busy}
-                  className={`rounded-full px-3 py-1 text-xs font-medium transition ${
-                    active
-                      ? "bg-slate-900 text-white"
-                      : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                  key={t.id}
+                  type="button"
+                  aria-current={tab === t.id ? "page" : undefined}
+                  onClick={() => setTab(t.id)}
+                  className={`min-h-[44px] rounded-lg px-3 font-medium transition-colors ${
+                    tab === t.id ? "text-ink underline decoration-leaf decoration-[3px] underline-offset-8" : "text-steel-deep hover:text-ink"
                   }`}
                 >
-                  {p.label}
+                  {t.label}
                 </button>
-              );
-            })}
+              ))}
+            </nav>
           </div>
+        </header>
 
-          {/* Navigation Tabs */}
-          <nav className="flex items-center gap-1 rounded-xl bg-slate-100 p-1">
-            {[
-              { id: "chat", label: "Genie Chat" },
-              { id: "orders", label: `Orders (${orders.length})` },
-              { id: "mcp", label: "Connect to Claude" },
-            ].map((t) => (
-              <button
-                key={t.id}
-                onClick={() => setTab(t.id)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                  tab === t.id ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
-          </nav>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-7xl px-4 py-6">
-        {error && (
-          <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-700">
-            {error}
-          </div>
-        )}
-
-        {tab === "chat" && (
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-            {/* Chat Column */}
-            <section className="flex h-[74vh] flex-col rounded-2xl border border-slate-200 bg-white shadow-sm lg:col-span-2">
-              <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-                <div className="flex items-center gap-2 text-xs text-slate-600">
-                  <span className="font-semibold text-slate-800">Stage:</span>
-                  <code className="rounded bg-slate-100 px-2 py-0.5 font-mono text-xs text-brand-700">
-                    {stage}
-                  </code>
-                  <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-[11px] text-slate-500">
-                    parser: {lastParser}
-                  </span>
-                  {highValueAck && <Badge ok={false}>High-value (&gt;₹2,000) double-confirm</Badge>}
-                </div>
-                {user && (
-                  <div className="text-xs text-slate-500">
-                    {user.diet} · budget ₹{user.default_budget_rs} · {user.city}
-                  </div>
-                )}
-              </div>
-
-              {/* Messages */}
-              <div className="flex-1 space-y-4 overflow-y-auto p-4">
-                {messages.map((m, idx) => (
-                  <div
-                    key={idx}
-                    className={`flex flex-col ${m.role === "user" ? "items-end" : "items-start"}`}
-                  >
-                    <div
-                      className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
-                        m.role === "user"
-                          ? "bg-brand-500 text-white"
-                          : "bg-slate-100 text-slate-800"
-                      }`}
-                    >
-                      {m.content}
-                    </div>
-                    {m.trace && m.trace.length > 0 && (
-                      <div className="mt-2 flex max-w-[90%] flex-wrap gap-1.5">
-                        {m.trace.map((tr, ti) => (
-                          <Badge key={ti} ok={tr.ok}>
-                            <Terminal className="h-3 w-3" />
-                            <span>{tr.tool}</span>
-                            {!tr.ok && tr.error_code && <span className="font-bold">[{tr.error_code}]</span>}
-                            {tr.summary && <span className="opacity-80">· {tr.summary}</span>}
-                          </Badge>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                ))}
-                <div ref={bottomRef} />
-              </div>
-
-              {/* Quick Prompts */}
-              <div className="flex flex-wrap gap-1.5 border-t border-slate-100 bg-slate-50/70 px-4 py-2">
-                {QUICK_PROMPTS.map((q) => (
-                  <button
-                    key={q}
-                    onClick={() => sendMessage(q)}
-                    disabled={busy}
-                    className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-600 hover:border-brand-500 hover:text-brand-700"
-                  >
-                    {q}
+        {(error || slow) && (
+          <div className="px-4 pt-3 sm:px-8">
+            {error ? (
+              <div role="alert" className="mx-auto flex max-w-[46rem] items-center justify-between gap-3 rounded-lg bg-chilli-wash px-4 py-2 text-chilli">
+                <span>{error}</span>
+                {user ? (
+                  <button type="button" aria-label="Dismiss" onClick={() => setError("")} className="grid h-10 w-10 shrink-0 place-items-center">
+                    <X aria-hidden="true" className="h-5 w-5" />
                   </button>
-                ))}
-              </div>
-
-              {/* Input */}
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  sendMessage();
-                }}
-                className="flex items-center gap-2 border-t border-slate-100 p-3"
-              >
-                <input
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  placeholder="Try English or Hinglish ('do plate masala dosa bhej do', 'make it two', 'yes')..."
-                  className="flex-1 rounded-xl border border-slate-200 px-3.5 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
-                />
-                <button
-                  type="submit"
-                  disabled={busy || !input.trim()}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-brand-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-600 disabled:opacity-50"
-                >
-                  <Send className="h-4 w-4" />
-                  Send
-                </button>
-              </form>
-            </section>
-
-            {/* Cart & Confirmation Panel */}
-            <aside className="flex flex-col gap-4">
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                <div className="mb-3 flex items-center justify-between">
-                  <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                    <ShoppingCart className="h-4 w-4 text-brand-500" />
-                    Your Cart ({cart.item_count || 0})
-                  </h2>
-                  {cart.items?.length > 0 && (
-                    <button
-                      onClick={handleClearCart}
-                      className="text-xs text-slate-400 hover:text-rose-600"
-                      title="Clear cart"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  )}
-                </div>
-
-                {!cart.items?.length ? (
-                  <p className="py-6 text-center text-xs text-slate-400">
-                    Cart is empty. Ask Genie for something safe!
-                  </p>
                 ) : (
-                  <div className="space-y-3">
-                    <p className="text-xs font-semibold text-slate-500">{cart.restaurant_name}</p>
-                    <ul className="divide-y divide-slate-100 text-sm">
-                      {cart.items.map((it) => (
-                        <li key={it.dish_id} className="flex items-center justify-between py-2">
-                          <div>
-                            <div className="font-medium text-slate-800">
-                              {it.qty} × {it.name}
-                            </div>
-                            <div className="text-xs text-slate-400">
-                              {it.jain_ok ? "Jain" : it.is_veg ? "Veg" : it.has_egg ? "Egg" : "Non-veg"} · spice {it.spice}/3
-                            </div>
-                          </div>
-                          <span className="font-semibold text-slate-700">₹{it.line_total_rs}</span>
-                        </li>
-                      ))}
-                    </ul>
-                    <div className="space-y-1 border-t border-slate-100 pt-2 text-xs text-slate-600">
-                      <div className="flex justify-between">
-                        <span>Subtotal</span>
-                        <span>₹{cart.subtotal_rs}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span>Delivery fee</span>
-                        <span>₹{cart.delivery_fee_rs}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span>Taxes (5%)</span>
-                        <span>₹{cart.tax_rs}</span>
-                      </div>
-                      <div className="flex justify-between border-t border-slate-100 pt-1 text-sm font-bold text-slate-900">
-                        <span>Total</span>
-                        <span>₹{cart.total_rs}</span>
-                      </div>
-                      <div className="flex items-center gap-1 pt-1 text-xs text-slate-500">
-                        <Clock className="h-3.5 w-3.5" /> ETA: {cart.eta_min} min
-                      </div>
-                    </div>
-
-                    {pendingConf && (
-                      <div className="space-y-2 rounded-xl bg-amber-50 p-2.5 text-xs text-amber-800 ring-1 ring-amber-200">
-                        <div>
-                          Confirmation ID:{" "}
-                          <code className="font-mono font-semibold">{pendingConf.slice(0, 14)}…</code>
-                        </div>
-                        <div className="flex gap-2">
-                          <button
-                            onClick={() => sendMessage("yes")}
-                            disabled={busy}
-                            className="flex-1 rounded-lg bg-emerald-600 py-1.5 font-semibold text-white hover:bg-emerald-700"
-                          >
-                            {stage === "awaiting_high_value_confirm" ? "Confirm High-Value" : "Confirm Order"}
-                          </button>
-                          <button
-                            onClick={() => sendMessage("no")}
-                            disabled={busy}
-                            className="flex-1 rounded-lg bg-slate-200 py-1.5 font-semibold text-slate-700 hover:bg-slate-300"
-                          >
-                            Cancel
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
+                  <button type="button" onClick={connect} className="min-h-[40px] shrink-0 px-2 font-semibold underline underline-offset-4">
+                    Try again
+                  </button>
                 )}
-              </div>
-
-              {usual && (
-                <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                  <p className="text-xs font-semibold text-slate-500">Order Memory (G2)</p>
-                  <p className="mt-1 text-sm font-medium text-slate-800">
-                    Your usual from {usual.restaurant_name}
-                  </p>
-                  <p className="text-xs text-slate-500">₹{usual.total_rs}</p>
-                </div>
-              )}
-            </aside>
-          </div>
-        )}
-
-        {tab === "orders" && (
-          <div className="space-y-4">
-            {orders.length === 0 ? (
-              <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center text-sm text-slate-500">
-                No orders yet. Place one from Genie Chat to watch live SSE status updates!
               </div>
             ) : (
-              orders.map((ord) => (
-                <div key={ord.order_id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <h3 className="text-sm font-bold text-slate-900">
-                        {ord.order_id} · {ord.restaurant_name}
-                      </h3>
-                      <p className="text-xs text-slate-500">
-                        ₹{ord.total_rs} · ETA remaining: {ord.eta_remaining_min} min
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700">
-                        {ord.status}
-                      </span>
-                      {["PLACED", "ACCEPTED"].includes(ord.status) && (
-                        <button
-                          onClick={() => handleCancelOrder(ord.order_id)}
-                          className="rounded-lg border border-rose-200 px-2.5 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-50"
-                        >
-                          Cancel
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    {ord.events.map((ev, i) => (
-                      <div
-                        key={i}
-                        className="rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs ring-1 ring-slate-200"
-                      >
-                        <span className="font-semibold text-slate-800">{ev.status}</span>
-                        <span className="ml-1.5 text-slate-400">
-                          {new Date(ev.at).toLocaleTimeString()}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ))
+              <p role="status" className="mx-auto max-w-[46rem] rounded-lg bg-white px-4 py-3">
+                Connecting to the kitchen. This can take up to a minute if nobody has ordered in a while.
+              </p>
             )}
           </div>
         )}
 
-        {tab === "mcp" && (
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-              <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-                <KeyRound className="h-5 w-5 text-brand-500" />
-                Connect to Claude Desktop / Cursor / MCP Inspector
-              </h2>
-              <p className="mt-1 text-sm text-slate-600">
-                Endpoint URL: <code className="rounded bg-slate-100 px-2 py-0.5 font-mono text-xs">{api.mcpUrl()}</code>
-              </p>
-
-              <button
-                onClick={handleMintMcpToken}
-                className="mt-4 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
-              >
-                Mint New MCP Bearer Token
-              </button>
-
-              {mintedToken && (
-                <div className="mt-4 rounded-xl bg-emerald-50 p-3 text-xs text-emerald-900 ring-1 ring-emerald-200">
-                  <div className="mb-1 font-semibold">Copy now (stored only as SHA-256 on server):</div>
-                  <div className="flex items-center gap-2">
-                    <code className="flex-1 break-all font-mono">{mintedToken}</code>
-                    <button
-                      onClick={() => copyText(mintedToken)}
-                      className="rounded bg-emerald-600 p-1.5 text-white"
-                    >
-                      {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                    </button>
-                  </div>
-                </div>
+        <main className="flex min-h-0 flex-1 flex-col">
+          {tab === "chat" && (
+            <Chat user={user} messages={messages} stage={stage} busy={busy} sending={sending} onSend={send}>
+              {barLabel && (
+                <button
+                  type="button"
+                  onClick={() => sheet.current?.showModal()}
+                  className="mb-2 flex min-h-[52px] w-full items-center justify-between gap-3 rounded-xl bg-leaf px-4 text-white lg:hidden"
+                >
+                  <span>{barLabel[0]}</span>
+                  <span className="font-bold text-turmeric">{barLabel[1]}</span>
+                </button>
               )}
+            </Chat>
+          )}
+          {tab === "orders" && <Orders orders={orders} busy={busy} onCancel={cancelOrder} onStart={() => setTab("chat")} />}
+          {tab === "connect" && <Connect key={user?.id} tokens={tokens} busy={busy} onMint={mintToken} onRevoke={revokeToken} />}
+        </main>
+      </div>
 
-              <div className="mt-5">
-                <div className="mb-1 flex items-center justify-between text-xs font-semibold text-slate-600">
-                  <span>Claude Desktop / Cursor config JSON</span>
-                  <button
-                    onClick={() => copyText(claudeConfig)}
-                    className="text-brand-600 hover:underline"
-                  >
-                    Copy JSON
-                  </button>
-                </div>
-                <pre className="overflow-x-auto rounded-xl bg-slate-900 p-4 text-xs text-slate-100">
-                  {claudeConfig}
-                </pre>
-              </div>
-            </div>
-
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-              <h3 className="text-sm font-bold text-slate-900">Active & Revoked Tokens</h3>
-              <p className="mt-1 text-xs text-slate-500">
-                Only SHA-256 prefixes are stored. Revoke any token immediately below.
-              </p>
-              <ul className="mt-4 divide-y divide-slate-100 text-xs">
-                {tokens.map((t) => (
-                  <li key={t.token_prefix} className="flex items-center justify-between py-2.5">
-                    <div>
-                      <div className="font-mono font-semibold text-slate-800">
-                        {t.token_prefix}… ({t.kind})
-                      </div>
-                      <div className="text-slate-500">{t.label}</div>
-                    </div>
-                    {t.revoked_at ? (
-                      <span className="rounded bg-slate-100 px-2 py-0.5 text-slate-400">Revoked</span>
-                    ) : (
-                      <button
-                        onClick={() => handleRevoke(t.token_prefix)}
-                        className="rounded border border-rose-200 px-2 py-0.5 font-semibold text-rose-600 hover:bg-rose-50"
-                      >
-                        Revoke
-                      </button>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </div>
+      <aside aria-label="Your order" className="on-leaf relative hidden w-[25rem] shrink-0 bg-leaf text-white lg:block">
+        <LeafVeins />
+        <div className="relative flex h-full flex-col">
+          <div className="z-10 px-5 pt-4">
+            <DinerMenu user={user} busy={busy} onSwitch={(p) => run(() => signInAs(p))} />
           </div>
-        )}
-      </main>
+          <div className="min-h-0 flex-1 overflow-y-auto px-8 pb-8 pt-8">{panel}</div>
+        </div>
+      </aside>
+
+      <dialog
+        ref={sheet}
+        aria-label="Your order"
+        onClick={(e) => e.target === sheet.current && sheet.current.close()}
+        className="on-leaf fixed inset-x-0 bottom-0 top-auto m-0 max-h-[88dvh] w-full max-w-none overflow-y-auto rounded-t-2xl bg-leaf p-0 text-white lg:hidden"
+      >
+        <div className="px-5 pb-8 pt-3">
+          <div className="mb-2 flex justify-end">
+            <button
+              type="button"
+              aria-label="Close"
+              onClick={() => sheet.current?.close()}
+              className="grid h-11 w-11 place-items-center rounded-lg hover:bg-leaf-deep"
+            >
+              <X aria-hidden="true" className="h-6 w-6" />
+            </button>
+          </div>
+          {panel}
+        </div>
+      </dialog>
     </div>
   );
 }

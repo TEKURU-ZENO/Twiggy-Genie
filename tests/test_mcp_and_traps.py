@@ -7,6 +7,7 @@ from httpx import ASGITransport, AsyncClient
 
 from backend.app.agent import run_genie_turn
 from backend.app.auth import create_user, reset_current_user_id, set_current_user_id
+from backend.app.config import Settings
 from backend.app.main import create_app
 from backend.app.mcp_server import execute_tool_direct, list_tool_names
 
@@ -152,3 +153,13 @@ async def test_genie_high_value_requires_two_yeses(db_session):
     s3 = await run_genie_turn(user_id=user.id, message="yes", session_id="s_hv")
     assert s3["stage"] == "ordered"
     assert s3["last_order_id"] is not None
+
+
+def test_mcp_allows_public_render_hostname(monkeypatch):
+    monkeypatch.setenv("RENDER_EXTERNAL_HOSTNAME", "twiggy.example.com")
+    monkeypatch.setenv("MCP_ALLOWED_HOSTS", "api.example.com, ")
+    hosts = Settings(_env_file=None).mcp_allowed_host_list
+    assert "twiggy.example.com" in hosts
+    assert "api.example.com" in hosts
+    assert "localhost:*" in hosts
+    assert "" not in hosts

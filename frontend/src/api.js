@@ -1,4 +1,4 @@
-const API_BASE = import.meta.env.VITE_API_BASE || "";
+const API_BASE = (import.meta.env.VITE_API_BASE || "").trim().replace(/\/+$/, "");
 
 export function getToken() {
   return localStorage.getItem("twiggy_token") || "";
@@ -16,10 +16,21 @@ async function req(path, options = {}) {
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...(options.headers || {}),
   };
-  const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
-  const data = await res.json().catch(() => ({}));
+  let res;
+  try {
+    res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+  } catch {
+    throw new Error("Can't reach the server. Check your connection and try again.");
+  }
+  const data = await res.json().catch(() => null);
+  if (data === null) {
+    // A static host answering with its own HTML page usually means VITE_API_BASE is not set.
+    const err = new Error(`The server didn't answer properly (HTTP ${res.status}). Try again in a minute.`);
+    err.status = res.status;
+    throw err;
+  }
   if (!res.ok) {
-    const msg = data?.message || data?.detail?.message || `HTTP ${res.status}`;
+    const msg = data?.message || data?.detail?.message || `The server refused that (HTTP ${res.status}).`;
     const err = new Error(msg);
     err.status = res.status;
     err.payload = data;
@@ -50,5 +61,5 @@ export const api = {
     const tok = encodeURIComponent(getToken());
     return `${API_BASE}/api/orders/stream?token=${tok}`;
   },
-  mcpUrl: () => `${window.location.origin}/mcp`,
+  mcpUrl: () => `${API_BASE || window.location.origin}/mcp/`,
 };
