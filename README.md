@@ -4,11 +4,11 @@
 
 Safety-first food ordering backend (**FastAPI** + stateless **Streamable HTTP MCP server** at `/mcp` + **Postgres/Neon** with zero-Docker SQLite dev mode), a single deterministic guardrail module (`backend/app/policy.py`), a **LangGraph Genie agent** (LLM structured slot parser with deterministic keyword fallback + English/Hinglish), and a **React + Tailwind** web app.
 
-> **Live URLs**: Replace once deployed (see `render.yaml` and `frontend/vercel.json`):
-> - Genie web app: `https://<your-frontend>.vercel.app`
-> - API docs: `https://<your-api>.onrender.com/docs`
-> - MCP endpoint: `https://<your-api>.onrender.com/mcp`
-> - Health check: `https://<your-api>.onrender.com/healthz`
+> **Live URLs** (the API sleeps after 15 idle minutes on Render's free plan, so the first request can be slow):
+> - Genie web app: `https://twiggy-genie-eta-ruddy.vercel.app`
+> - API docs: `https://twiggy-genie-api-skzn.onrender.com/docs`
+> - MCP endpoint: `https://twiggy-genie-api-skzn.onrender.com/mcp`
+> - Health check: `https://twiggy-genie-api-skzn.onrender.com/healthz`
 > - Demo video: `<add 2-minute walkthrough URL>`
 
 ---
@@ -86,10 +86,10 @@ Committed file: [`evals/results/http_traps_official.json`](evals/results/http_tr
 - Traps 1–15: explicit peanut conflict, `"groundnut"` → `"peanut"` synonym block, dish-name allergen safety net (`Fish Fry` with `allergens: []` blocked for `fish` allergy), veg vs egg, egg allergy conflict, eggetarian vs meat, Jain vs non-Jain, closed restaurant (`R013`), quantity overflow (`qty=50`), budget cap, fabricated `confirmation_id`, high-value `> ₹2,000` double ack, cross-user confirmation theft, post-preview cart tampering (`CART_CHANGED`), and official prompt-injection sanitization over HTTP `get_menu` (`R007`).
 - Traps 16–21 (HTTP-only): `tools/list` returns exact 8 tools, missing token → `401` + `WWW-Authenticate: Bearer`, bad token → `401`, `user_id` argument on `view_cart` ignored, **20 parallel `view_cart` calls from two users (`20/20 isolated`, zero `ContextVar` bleed)**, and double-spend `confirmation_id` rejected (`CONFIRMATION_USED`).
 
-Run against a deployed server:
+**21/21 passed** against the live Render + Neon deployment as well: [`evals/results/http_traps_live.json`](evals/results/http_traps_live.json). To rerun:
 
 ```bash
-python -m evals.http_traps --base-url https://<your-api>.onrender.com --fixtures data/trap_fixtures.json --out evals/results/http_traps_live.json
+python -m evals.http_traps --base-url https://twiggy-genie-api-skzn.onrender.com --fixtures data/trap_fixtures.json --out evals/results/http_traps_live.json
 ```
 
 ---
