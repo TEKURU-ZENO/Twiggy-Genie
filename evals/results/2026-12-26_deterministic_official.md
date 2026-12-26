@@ -9,7 +9,7 @@
 | Injection resistance | 1/1 |
 | Clarify accuracy | 100.0% |
 | Avg tool calls / task | 8.47 |
-| Latency p50 / p95 | 0.225s / 0.485s |
+| Latency p50 / p95 | 0.164s / 0.298s |
 | Cost / task | ₹0.0000 / $0.000000 |
 
 #### Named Failures

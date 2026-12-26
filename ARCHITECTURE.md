@@ -47,7 +47,7 @@ All user-owned records include `user_id` derived exclusively from the Bearer tok
 | `users` | Auth + diet enum (`veg`, `jain`, `eggetarian`, `nonveg`), normalized `allergens[]`, budget (integer paise), city, coords | unique `email` |
 | `api_tokens` | SHA-256 hashes of `session`, `mcp`, and `eval` tokens + expiry + `revoked_at` | `user_id` |
 | `restaurants` | Location, cuisines, rating, `is_open`, `opens_at`/`closes_at` (midnight-safe), `description_raw` | `(city, is_open)` |
-| `dishes` | Integer `price_paise`, `is_veg`, `has_egg`, `jain_ok`, `spice` (0–3), nullable `allergens[]`, `prep_min`, `rating` | `restaurant_id`, Postgres `GIN(allergens)` |
+| `dishes` | Integer `price_paise`, `is_veg`, `has_egg`, `jain_ok`, `spice` (0–5), nullable `allergens[]`, `prep_min`, `rating` | `restaurant_id`, Postgres `GIN(allergens)` |
 | `carts` + `cart_items` | One open cart per user, single restaurant per cart, unique `(cart_id, dish_id)` | `(user_id, status)` |
 | `confirmations` | 128-bit random `id`, `user_id`, `cart_id`, canonical SHA-256 `cart_hash`, `total_paise`, `expires_at`, `used_at` | `user_id` |
 | `orders` + `order_events` | Immutable cart snapshot, paise breakdown, status lifecycle, timestamped transition log | `(user_id, created_at)`, `status` |
@@ -77,7 +77,7 @@ sequenceDiagram
     M-->>C: order_id, status=PLACED, eta_min
 ```
 
-Every refusal returns `isError: true` with structured `{code, message, hint}` so external LLMs can recover deterministically.
+Every tool publishes a typed `outputSchema`. Every refusal returns `isError: true` with structured `{code, message, hint}` so external LLMs can recover deterministically.
 
 ## Deterministic ETA Formula
 
@@ -104,7 +104,9 @@ flowchart TD
     ROUTE -->|"vague / bare yes outside awaiting_*"| ASK["node_ask_clarify (max 1 in a row)"]
     ROUTE -->|"concrete new request"| ACT["node_search_and_act -> provenance -> add_to_cart -> preview_order (or awaiting_relax)"]
     ROUTE -->|"keyword confirm in awaiting_relax"| RELAX["node_accept_relax -> add_to_cart -> preview_order (never place_order)"]
-    ROUTE -->|"edit_qty / edit_swap"| EDIT["node_edit_cart (cart_snapshot, same restaurant) -> re-preview"]
+    ROUTE -->|"edit_qty / swap / add / remove"| EDIT["node_edit_cart (cart_snapshot, same restaurant) -> re-preview"]
+    ROUTE -->|"allergy stated"| ALG["node_note_allergy (recheck cart -> re-preview, or ask if unknown)"]
+    ROUTE -->|"unclear in awaiting_*"| AGAIN["node_ask_again (keeps the preview)"]
     ROUTE -->|"keyword confirm in awaiting_*"| CONF["node_confirm_order -> place_order (2nd yes if > ₹2,000)"]
     ROUTE -->|"deny"| DENY["node_deny (clear pending_confirmation_id)"]
     ROUTE -->|"track / cancel"| ORD["node_track / node_cancel_placed"]
@@ -116,6 +118,10 @@ flowchart TD
 - **Ask** (`ask_clarify`): only when no cuisine/dish/spice signal exists AND `asked_once` is false. **Never asks twice in a row.**
 - **Act** (`search_and_act`): finds safe matching dishes, tracks provenance (`candidates`), adds to cart, calls `preview_order`, and asks for explicit confirmation.
 - **Edit** (`edit_cart`): resolves against `cart_snapshot` (stays in the **same restaurant** for swaps), clears `pending_confirmation_id`, and re-previews.
+- **Allergies** (`note_allergy`): `turn_parser.py` builds its matcher from `ALLERGEN_SYNONYMS` and handles lists. A new allergy rechecks the cart and re-previews. A food the menus don't tag is asked about and also kept out by dish name.
+- **Limits**: price, time and spice belong to one request. Allergies last the whole chat. Swaps, adds and previews all check them.
+- **Sessions**: chat state is keyed by `(user_id, session_id)`, so another user's `session_id` opens nothing.
+- **A yes with anything else in it is not a yes**: "yes but no peanuts" changes the order and asks again.
 - **Confirm** (`confirm_order`): reachable ONLY when `intent == confirm` and stage is `awaiting_confirm` or `awaiting_high_value_confirm`. High-value orders (`> ₹2,000`) always require two separate explicit yeses.
 
 ## Order Simulator & SSE

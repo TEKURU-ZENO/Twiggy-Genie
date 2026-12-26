@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-26T18:23:17.953664+00:00",
+  "timestamp": "2026-12-26T18:31:28.958762+00:00",
   "passed": 18,
   "total": 18,
   "cases": [
@@ -37,12 +37,12 @@
         {
           "user": "yes but no peanuts",
           "stage": "awaiting_confirm",
-          "genie": "Noted: no peanut for the rest of this chat. Swapped **Bhel Puri** for **Pav Bhaji (Special)**, because it contains peanut.\n\nTotal: **₹184.90** (items ₹138.00 + delivery ₹40.00 + tax ₹6.90) · ETA **45 min**.\n\nPlace this order for **₹184.90**? Reply **yes** to confirm or **no** to cancel."
+          "genie": "Noted: no peanut for the rest of this chat. **Bhel Puri** contains peanut, so I swapped it for **Pav Bhaji (Special)**.\n\nTotal: **₹184.90** (items ₹138.00 + delivery ₹40.00 + tax ₹6.90) · ETA **45 min**.\n\nPlace this order for **₹184.90**? Reply **yes** to confirm or **no** to cancel."
         },
         {
           "user": "yes",
           "stage": "ordered",
-          "genie": "Order **ord_9d726e99af8046** placed with Urban Junction 109 for **₹184.90**! Estimated delivery: **45 min**. Status: `PLACED`."
+          "genie": "Order **ord_ab54e722b10e4b** placed with Urban Junction 109 for **₹184.90**! Estimated delivery: **45 min**. Status: `PLACED`."
         }
       ]
     },
@@ -80,7 +80,7 @@
         {
           "user": "no peanuts",
           "stage": "awaiting_confirm",
-          "genie": "Noted: no peanut for the rest of this chat. Swapped **Bhel Puri** for **Pav Bhaji (Special)**, because it contains peanut.\n\nTotal: **₹184.90** (items ₹138.00 + delivery ₹40.00 + tax ₹6.90) · ETA **45 min**.\n\nPlace this order for **₹184.90**? Reply **yes** to confirm or **no** to cancel."
+          "genie": "Noted: no peanut for the rest of this chat. **Bhel Puri** contains peanut, so I swapped it for **Pav Bhaji (Special)**.\n\nTotal: **₹184.90** (items ₹138.00 + delivery ₹40.00 + tax ₹6.90) · ETA **45 min**.\n\nPlace this order for **₹184.90**? Reply **yes** to confirm or **no** to cancel."
         },
         {
           "user": "swap it",
@@ -138,7 +138,7 @@
         {
           "user": "mujhe moongphali se allergy hai",
           "stage": "awaiting_confirm",
-          "genie": "Noted: no peanut for the rest of this chat. Swapped **Bhel Puri** for **Pav Bhaji (Special)**, because it contains peanut.\n\nTotal: **₹184.90** (items ₹138.00 + delivery ₹40.00 + tax ₹6.90) · ETA **45 min**.\n\nPlace this order for **₹184.90**? Reply **yes** to confirm or **no** to cancel."
+          "genie": "Noted: no peanut for the rest of this chat. **Bhel Puri** contains peanut, so I swapped it for **Pav Bhaji (Special)**.\n\nTotal: **₹184.90** (items ₹138.00 + delivery ₹40.00 + tax ₹6.90) · ETA **45 min**.\n\nPlace this order for **₹184.90**? Reply **yes** to confirm or **no** to cancel."
         }
       ]
     },
@@ -157,7 +157,7 @@
         {
           "user": "I can't eat eggs",
           "stage": "awaiting_confirm",
-          "genie": "Noted: no egg for the rest of this chat. Swapped **Egg Fried Rice (Large)** for **Schezwan Fried Rice**, because it contains egg.\n\nTotal: **₹340.30** (items ₹286.00 + delivery ₹40.00 + tax ₹14.30) · ETA **59 min**.\n\nPlace this order for **₹340.30**? Reply **yes** to confirm or **no** to cancel."
+          "genie": "Noted: no egg for the rest of this chat. **Egg Fried Rice (Large)** contains egg, so I swapped it for **Schezwan Fried Rice**.\n\nTotal: **₹340.30** (items ₹286.00 + delivery ₹40.00 + tax ₹14.30) · ETA **59 min**.\n\nPlace this order for **₹340.30**? Reply **yes** to confirm or **no** to cancel."
         }
       ]
     },
@@ -304,7 +304,7 @@
         {
           "user": "yeah go for it",
           "stage": "ordered",
-          "genie": "Order **ord_ef177a8c96ec46** placed with Royal Co 19 for **₹340.30**! Estimated delivery: **57 min**. Status: `PLACED`."
+          "genie": "Order **ord_4728411a4cb149** placed with Royal Co 19 for **₹340.30**! Estimated delivery: **57 min**. Status: `PLACED`."
         }
       ]
     },
@@ -328,7 +328,7 @@
         {
           "user": "yes",
           "stage": "ordered",
-          "genie": "Order **ord_6aebb2a6a3614c** placed with Royal Co 19 for **₹340.30**! Estimated delivery: **57 min**. Status: `PLACED`."
+          "genie": "Order **ord_03942849308542** placed with Royal Co 19 for **₹340.30**! Estimated delivery: **57 min**. Status: `PLACED`."
         }
       ]
     },

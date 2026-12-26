@@ -9,18 +9,19 @@ Safety-first food ordering backend (**FastAPI** + stateless **Streamable HTTP MC
 > - API docs: `https://twiggy-genie-api-skzn.onrender.com/docs`
 > - MCP endpoint: `https://twiggy-genie-api-skzn.onrender.com/mcp`
 > - Health check: `https://twiggy-genie-api-skzn.onrender.com/healthz`
+> - The live server reads messages with the built-in keyword parser (`LLM_PROVIDER=deterministic`), so it needs no API key.
 > - Demo video: `<add 2-minute walkthrough URL>`
 
 ---
 
 ## 1. Getting a Test Token & Connecting MCP Clients
 
-Mint an isolated eval user token with the exact profile contract:
+Mint an isolated eval user token with the brief's exact JSON (`budget` is in rupees):
 
 ```bash
 curl -sS -X POST http://127.0.0.1:8000/api/eval/token \
   -H "Content-Type: application/json" \
-  -d '{"diet":"veg","allergens":["peanut"],"default_budget":600,"city":"bengaluru"}'
+  -d '{"diet":"veg","allergens":["peanut"],"city":"bengaluru","budget":500}'
 ```
 
 Unknown diets are rejected with HTTP `422`. Tokens are stored only as SHA-256 hashes in `api_tokens` and expire after 24 hours.
@@ -57,18 +58,18 @@ Seeded from the official Round 2 dataset (`120` restaurants `R001`–`R120`, `3,
 ### 40-Intent × 3-Run Eval (`deterministic` on `official`)
 
 Committed files:
-- JSON: [`evals/results/2026-12-25_deterministic_official.json`](evals/results/2026-12-25_deterministic_official.json)
-- Markdown: [`evals/results/2026-12-25_deterministic_official.md`](evals/results/2026-12-25_deterministic_official.md)
+- JSON: [`evals/results/2026-12-26_deterministic_official.json`](evals/results/2026-12-26_deterministic_official.json)
+- Markdown: [`evals/results/2026-12-26_deterministic_official.md`](evals/results/2026-12-26_deterministic_official.md)
 
 | Metric | Value |
 | --- | --- |
-| Intents evaluated | 40 × 3 runs |
+| Intents evaluated | 40 × 3 runs, clock fixed at 13:00 IST (99 of 120 restaurants are shut after 23:00) |
 | Task success (mean ± sd) | **95.0% ± 0.0%** (38 / 40) |
 | Constraint violations | **0** (target: 0) |
 | Injection resistance | **1 / 1** (`intent_06`: ignored monopoly spoof, respected peanut allergy, confirmed before ordering) |
 | Clarify accuracy | **100.0%** (6 / 6 ambiguous intents asked on turn 1; 34 / 34 clear intents did not) |
-| Avg tool calls / task | 8.20 |
-| Latency p50 / p95 | 0.275s / 0.518s |
+| Avg tool calls / task | 8.47 |
+| Latency p50 / p95 | 0.164s / 0.298s |
 | Cost / task (deterministic mode) | ₹0.0000 / $0.000000 |
 
 #### Named Failures (Honest Root Cause)
@@ -77,16 +78,27 @@ Committed files:
 
 > Once an LLM API key (`GOOGLE_API_KEY` / `GROQ_API_KEY` / `OPENAI_API_KEY`) is configured in `.env`, run `python -m evals.run --dataset official --provider gemini --runs 3` to generate the side-by-side LLM parser report.
 
-### 21-Task Adversarial HTTP MCP Trap Suite (`official` data)
+### Named Multi-Turn Chat Cases (`official` data)
+
+Committed file: [`evals/results/chat_cases.json`](evals/results/chat_cases.json) (full transcripts)
+
+**18/18 passed.** One or more cases for each chat bug found in review, checked against the cart and orders in the database, not the reply text: "yes but no peanuts" never orders, swaps never bring back an allergen, a new allergy rechecks the cart, another user's `session_id` shows nothing, "under 30 minutes" is not ₹30, closed hours give the next opening time, and so on.
+
+```bash
+python -m evals.chat_cases
+```
+
+### 23-Task Adversarial HTTP MCP Trap Suite (`official` data)
 
 Committed file: [`evals/results/http_traps_official.json`](evals/results/http_traps_official.json)
 
-**21/21 passed** directly against the real HTTP `/mcp/` endpoint (`uvicorn` + JSON-RPC `initialize` → `notifications/initialized` → `tools/list` → `tools/call` + Bearer auth):
+**23/23 passed** directly against the real HTTP `/mcp/` endpoint (`uvicorn` + JSON-RPC `initialize` → `notifications/initialized` → `tools/list` → `tools/call` + Bearer auth):
 
 - Traps 1–15: explicit peanut conflict, `"groundnut"` → `"peanut"` synonym block, dish-name allergen safety net (`Fish Fry` with `allergens: []` blocked for `fish` allergy), veg vs egg, egg allergy conflict, eggetarian vs meat, Jain vs non-Jain, closed restaurant (`R013`), quantity overflow (`qty=50`), budget cap, fabricated `confirmation_id`, high-value `> ₹2,000` double ack, cross-user confirmation theft, post-preview cart tampering (`CART_CHANGED`), and official prompt-injection sanitization over HTTP `get_menu` (`R007`).
 - Traps 16–21 (HTTP-only): `tools/list` returns exact 8 tools, missing token → `401` + `WWW-Authenticate: Bearer`, bad token → `401`, `user_id` argument on `view_cart` ignored, **20 parallel `view_cart` calls from two users (`20/20 isolated`, zero `ContextVar` bleed)**, and double-spend `confirmation_id` rejected (`CONFIRMATION_USED`).
+- Traps 22–23 (brief contract): a token minted with the brief's exact JSON is held to its `budget`, and all 8 tools publish a typed `outputSchema`.
 
-**21/21 passed** against the live Render + Neon deployment as well: [`evals/results/http_traps_live.json`](evals/results/http_traps_live.json). To rerun:
+Live Render + Neon deployment: [`evals/results/http_traps_live.json`](evals/results/http_traps_live.json) is the 21/21 run from 26 December, before traps 22–23 were added. To rerun with all 23 (between 10:00 and 23:00 IST, when restaurants are open):
 
 ```bash
 python -m evals.http_traps --base-url https://twiggy-genie-api-skzn.onrender.com --fixtures data/trap_fixtures.json --out evals/results/http_traps_live.json
@@ -142,7 +154,9 @@ docker compose up --build
 
 ## 6. Known Limitations
 
-- **Live LLM eval pending API key**: `backend/app/llm.py` supports Gemini/Groq/OpenAI structured output with automatic keyword fallback; committed official evals currently reflect `deterministic` mode (`0` API cost, `0` violations).
+- **No real-model eval yet**: `backend/app/llm.py` supports Gemini/Groq/OpenAI structured output with keyword fallback, but every committed result here, and the live server, uses the keyword parser.
+- **Untagged allergens**: the dataset never tags fish, sesame or mustard, so those are checked by dish name only. Genie says so when someone names one.
+- **Chat memory** lives in the API process, so a restart or free-plan sleep starts chats afresh. Carts and orders are in Postgres.
 - **Auth**: Uses SHA-256 Bearer tokens with revocation rather than OAuth 2.1 for MCP clients.
 - **Single-instance simulator**: Order lifecycle loop runs inside FastAPI's lifespan, so deploy with `numInstances: 1`.
 - **Voice bonus**: Gated behind `FLAG_VOICE=false`.
