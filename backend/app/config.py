@@ -123,6 +123,9 @@ class Settings(BaseSettings):
     # Server / CORS
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     env: str = "development"
+    # Evals and tests only: pretend it is this IST time ("13:00") so opening hours are reproducible.
+    # Ignored when ENV=production.
+    fixed_clock_ist: str = ""
     log_level: str = "INFO"
 
     @property

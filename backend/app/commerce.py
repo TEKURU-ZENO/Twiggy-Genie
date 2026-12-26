@@ -28,6 +28,7 @@ from backend.app.eta import (
     eta_remaining_min,
     is_restaurant_open,
     median_prep_min,
+    next_opening,
 )
 from backend.app.events import broker
 from backend.app.models import Cart, CartItem, Confirmation, Dish, Order, OrderEvent, Restaurant, User
@@ -106,6 +107,12 @@ def _restaurant_summary(
         closes_at=rest.closes_at,
         at_time=at_time,
     )
+    opens_next = next_opening(
+        is_open_flag=bool(rest.is_open),
+        opens_at=rest.opens_at,
+        closes_at=rest.closes_at,
+        at_time=at_time,
+    )
     all_preps = [d.prep_min for d in rest.dishes]
     eta = compute_eta_min(
         prep_times_min=[median_prep_min(all_preps)],
@@ -130,6 +137,7 @@ def _restaurant_summary(
         closes_at=rest.closes_at,
         price_band=_compute_price_band(prices),
         safe_dish_count=len(safe_dishes),
+        next_open_at=opens_next.isoformat() if opens_next else None,
         description_untrusted=sanitized.description_untrusted,
         contains_instructions=sanitized.contains_instructions,
     )

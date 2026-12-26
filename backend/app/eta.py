@@ -16,6 +16,16 @@ except ZoneInfoNotFoundError:
     IST = timezone(timedelta(hours=5, minutes=30), name="IST")
 
 
+def now_ist() -> datetime:
+    """Current IST time, or today at FIXED_CLOCK_IST for reproducible evals (never in production)."""
+    now = datetime.now(IST)
+    settings = get_settings()
+    fixed = _parse_hhmm(settings.fixed_clock_ist)
+    if fixed is None or settings.env.strip().lower() == "production":
+        return now
+    return now.replace(hour=fixed.hour, minute=fixed.minute, second=0, microsecond=0)
+
+
 def haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
     """Great-circle distance in kilometers."""
     r = 6371.0
@@ -120,7 +130,7 @@ def is_restaurant_open(
     if t_open == t_close:
         return True
 
-    now_local = (at_time or datetime.now(IST)).astimezone(IST) if at_time and at_time.tzinfo else (at_time or datetime.now(IST))
+    now_local = at_time.astimezone(IST) if at_time and at_time.tzinfo else (at_time or now_ist())
     current = now_local.time().replace(tzinfo=None)
 
     if t_open < t_close:
@@ -129,9 +139,30 @@ def is_restaurant_open(
     return current >= t_open or current < t_close
 
 
+def next_opening(
+    *,
+    is_open_flag: bool,
+    opens_at: Optional[str] = None,
+    closes_at: Optional[str] = None,
+    at_time: Optional[datetime] = None,
+) -> Optional[datetime]:
+    """When a restaurant that is shut by its hours opens next (IST); None if open or closed indefinitely."""
+    if not is_open_flag or is_restaurant_open(
+        is_open_flag=is_open_flag, opens_at=opens_at, closes_at=closes_at, at_time=at_time
+    ):
+        return None
+    t_open = _parse_hhmm(opens_at or "")
+    if t_open is None:
+        return None
+    now_local = at_time or now_ist()
+    now_local = now_local.astimezone(IST) if now_local.tzinfo else now_local.replace(tzinfo=IST)
+    opening = now_local.replace(hour=t_open.hour, minute=t_open.minute, second=0, microsecond=0)
+    return opening if opening > now_local else opening + timedelta(days=1)
+
+
 def compute_meal_slot(at_time: Optional[datetime] = None) -> str:
     """Time-of-day meal slot for bonus ranking boost."""
-    now_local = at_time or datetime.now(IST)
+    now_local = at_time or now_ist()
     if now_local.tzinfo is not None:
         now_local = now_local.astimezone(IST)
     hour = now_local.hour

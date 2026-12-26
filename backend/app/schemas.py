@@ -57,6 +57,7 @@ class EvalTokenRequest(BaseModel):
 
     diet: str = Field(default="nonveg")
     allergens: List[str] = Field(default_factory=list)
+    budget: Optional[float] = Field(default=None, ge=0, description="Budget in INR (field name used in the brief)")
     default_budget: Optional[float] = Field(default=None, ge=0, description="Budget in INR (alias)")
     default_budget_rs: Optional[float] = Field(default=None, ge=0, description="Budget in INR")
     default_budget_paise: Optional[int] = Field(default=None, ge=0, description="Budget in paise")
@@ -72,6 +73,8 @@ class EvalTokenRequest(BaseModel):
         return parse_diet(v).value
 
     def resolved_budget_paise(self) -> int:
+        if self.budget is not None:
+            return int(round(self.budget * 100))
         if self.default_budget_paise is not None:
             return int(self.default_budget_paise)
         if self.default_budget_rs is not None:
@@ -126,8 +129,16 @@ class RestaurantSummaryOut(BaseModel):
     closes_at: Optional[str] = None
     price_band: str
     safe_dish_count: int
+    next_open_at: Optional[str] = Field(
+        default=None, description="ISO time this restaurant next opens; null when open now or closed indefinitely"
+    )
     description_untrusted: str
     contains_instructions: bool
+
+
+class SearchRestaurantsOut(BaseModel):
+    restaurants: List[RestaurantSummaryOut]
+    count: int
 
 
 class DishOut(BaseModel):

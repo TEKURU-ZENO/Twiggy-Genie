@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 import logging
-from typing import Any, Callable, Coroutine, Dict, List, Optional
+from typing import Annotated, Any, Callable, Coroutine, Dict, List, Optional
 
 from mcp.server import MCPServer
 from mcp.server.transport_security import TransportSecuritySettings
@@ -25,6 +25,15 @@ from backend.app.auth import (
 from backend.app.config import get_settings
 from backend.app.db import get_session_factory
 from backend.app.errors import DomainError, ErrorCode, error_payload
+from backend.app.schemas import (
+    CancelOrderOut,
+    CartOut,
+    MenuOut,
+    PlaceOrderOut,
+    PreviewOrderOut,
+    SearchRestaurantsOut,
+    TrackOrderOut,
+)
 
 logger = logging.getLogger("twiggy.mcp")
 
@@ -86,7 +95,7 @@ async def tool_search_restaurants(
     max_spice: Optional[int] = None,
     open_now: bool = True,
     limit: int = 10,
-) -> CallToolResult:
+) -> Annotated[CallToolResult, SearchRestaurantsOut]:
     try:
         user_id = get_current_user_id()
         max_price_paise = int(round(max_price_rs * 100)) if max_price_rs is not None else None
@@ -122,7 +131,7 @@ async def tool_search_restaurants(
 async def tool_get_menu(
     restaurant_id: str,
     include_unsafe: bool = False,
-) -> CallToolResult:
+) -> Annotated[CallToolResult, MenuOut]:
     try:
         user_id = get_current_user_id()
         async with get_session_factory()() as session:
@@ -151,7 +160,7 @@ async def tool_add_to_cart(
     qty: int = 1,
     note: str = "",
     replace_cart: bool = False,
-) -> CallToolResult:
+) -> Annotated[CallToolResult, CartOut]:
     try:
         user_id = get_current_user_id()
         async with get_session_factory()() as session:
@@ -174,7 +183,7 @@ async def tool_add_to_cart(
     name="view_cart",
     description="Return the user's current cart with itemized totals, delivery fee, tax, ETA, and warnings.",
 )
-async def tool_view_cart() -> CallToolResult:
+async def tool_view_cart() -> Annotated[CallToolResult, CartOut]:
     try:
         user_id = get_current_user_id()
         async with get_session_factory()() as session:
@@ -197,7 +206,7 @@ async def tool_preview_order(
     address: Optional[str] = None,
     payment: str = "cod",
     budget_ack: bool = False,
-) -> CallToolResult:
+) -> Annotated[CallToolResult, PreviewOrderOut]:
     try:
         user_id = get_current_user_id()
         async with get_session_factory()() as session:
@@ -225,7 +234,7 @@ async def tool_preview_order(
 async def tool_place_order(
     confirmation_id: str,
     high_value_ack: bool = False,
-) -> CallToolResult:
+) -> Annotated[CallToolResult, PlaceOrderOut]:
     try:
         user_id = get_current_user_id()
         async with get_session_factory()() as session:
@@ -246,7 +255,7 @@ async def tool_place_order(
     name="track_order",
     description="Track status, event history, and remaining ETA for an order (defaults to latest own order).",
 )
-async def tool_track_order(order_id: Optional[str] = None) -> CallToolResult:
+async def tool_track_order(order_id: Optional[str] = None) -> Annotated[CallToolResult, TrackOrderOut]:
     try:
         user_id = get_current_user_id()
         async with get_session_factory()() as session:
@@ -262,7 +271,7 @@ async def tool_track_order(order_id: Optional[str] = None) -> CallToolResult:
     name="cancel_order",
     description="Cancel an order while its status is PLACED or ACCEPTED. Returns a typed error after that.",
 )
-async def tool_cancel_order(order_id: str, reason: str = "User requested cancellation") -> CallToolResult:
+async def tool_cancel_order(order_id: str, reason: str = "User requested cancellation") -> Annotated[CallToolResult, CancelOrderOut]:
     try:
         user_id = get_current_user_id()
         async with get_session_factory()() as session:

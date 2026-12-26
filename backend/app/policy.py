@@ -247,7 +247,7 @@ class DishInfo:
     is_veg: bool
     has_egg: Optional[bool]
     jain_ok: Optional[bool]
-    spice: int  # 0 to 3
+    spice: int  # 0 to 5
     allergens: Optional[Sequence[str]]  # None means UNKNOWN (must fail closed!)
     prep_min: int
     rating: float

@@ -89,8 +89,9 @@ class GenieState(TypedDict, total=False):
     last_order_id: Optional[str]
 
 
-# In-memory session store (keyed by session_id -> GenieState)
-_SESSIONS: Dict[str, GenieState] = {}
+# In-memory session store, keyed by (user_id, session_id) so a guessed or leaked session_id
+# never opens another user's chat.
+_SESSIONS: Dict[tuple[str, str], GenieState] = {}
 
 # Dish/cuisine keywords that make a request concrete enough to ACT without asking
 _CONCRETE_KEYWORDS = (
@@ -475,7 +476,8 @@ async def run_genie_turn(
 ) -> GenieState:
     """Execute one turn through the LangGraph Genie state machine."""
     sid = session_id or f"ses_{uuid.uuid4().hex[:12]}"
-    if reset_session or sid not in _SESSIONS:
+    session_key = (user_id, sid)
+    if reset_session or session_key not in _SESSIONS:
         state: GenieState = {
             "session_id": sid,
             "user_id": user_id,
@@ -498,8 +500,7 @@ async def run_genie_turn(
             "last_order_id": None,
         }
     else:
-        state = dict(_SESSIONS[sid])
-        state["user_id"] = user_id
+        state = dict(_SESSIONS[session_key])
 
     state["latest_input"] = message
     state["messages"] = list(state.get("messages", [])) + [{"role": "user", "content": message}]
@@ -1111,7 +1112,7 @@ async def run_genie_turn(
     final_state["messages"] = list(final_state.get("messages", [])) + [
         {"role": "assistant", "content": final_state.get("reply", "")}
     ]
-    _SESSIONS[sid] = final_state
+    _SESSIONS[session_key] = final_state
     return final_state
 
 
