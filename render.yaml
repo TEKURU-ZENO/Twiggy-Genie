@@ -2,7 +2,7 @@ services:
   - type: web
     name: twiggy-genie-api
     runtime: docker
-    plan: starter # always-on single instance (simulator runs in-process; never scale >1)
+    plan: free # no card needed; sleeps after 15 idle minutes (simulator runs in-process; never scale >1)
     numInstances: 1
     healthCheckPath: /healthz
     envVars:
