@@ -3,7 +3,7 @@ import { ChevronDown } from "lucide-react";
 import { DINERS, findDiner } from "../demo";
 import { DietMark, displayName, rulesFor } from "./ui";
 
-export default function DinerMenu({ user, busy, onSwitch, compact = false }) {
+export default function DinerMenu({ user, busy, onSwitch, onEdit, onLogout, compact = false }) {
   const [open, setOpen] = useState(false);
   const root = useRef(null);
 
@@ -36,7 +36,7 @@ export default function DinerMenu({ user, busy, onSwitch, compact = false }) {
       >
         <DietMark veg={user.diet !== "nonveg"} className={compact ? "h-4 w-4" : "mt-1 h-5 w-5"} />
         {compact ? (
-          <span>{displayName(user.name)}</span>
+          <span className="max-w-[7rem] truncate">{displayName(user.name).split(" ")[0]}</span>
         ) : (
           <span className="flex-1">
             <span className="block text-lg font-semibold leading-snug">Ordering for {displayName(user.name)}</span>
@@ -55,7 +55,26 @@ export default function DinerMenu({ user, busy, onSwitch, compact = false }) {
             compact ? "right-0 w-[min(20rem,calc(100vw-2rem))]" : "inset-x-0"
           }`}
         >
-          <p className="px-3 pb-1.5 pt-2 text-[0.9rem] text-steel-deep">Switching starts a new chat and cart.</p>
+          <div className="mb-1.5 flex gap-1 border-b border-steel-dark pb-1.5">
+            {[
+              ["Edit my rules", onEdit],
+              ["Log out", onLogout],
+            ].map(([label, act]) => (
+              <button
+                key={label}
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setOpen(false);
+                  act();
+                }}
+                className="min-h-[44px] flex-1 rounded-md px-3 text-left font-semibold hover:bg-steel disabled:opacity-50"
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <p className="px-3 pb-1.5 pt-2 text-[0.9rem] text-steel-deep">Demo diners. Switching starts a new chat and cart.</p>
           {DINERS.map((d) => (
             <button
               key={d.profile.name}

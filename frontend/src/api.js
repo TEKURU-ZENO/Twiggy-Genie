@@ -9,6 +9,13 @@ export function setToken(tok) {
   else localStorage.removeItem("twiggy_token");
 }
 
+// FastAPI reports bad form fields as a list: turn the first into a sentence.
+function fieldError(detail) {
+  if (!Array.isArray(detail) || !detail[0]) return "";
+  const field = String(detail[0].loc?.at(-1) || "").replace(/_rs$/, "").replace(/_/g, " ");
+  return `Check the ${field}: ${String(detail[0].msg).replace(/^Value error, /, "")}.`;
+}
+
 async function req(path, options = {}) {
   const token = getToken();
   const headers = {
@@ -30,7 +37,7 @@ async function req(path, options = {}) {
     throw err;
   }
   if (!res.ok) {
-    const msg = data?.message || data?.detail?.message || `The server refused that (HTTP ${res.status}).`;
+    const msg = fieldError(data?.detail) || data?.message || data?.detail?.message || `The server refused that (HTTP ${res.status}).`;
     const err = new Error(msg);
     err.status = res.status;
     err.payload = data;
@@ -44,6 +51,7 @@ export const api = {
     req("/api/eval/token", { method: "POST", body: JSON.stringify(profile) }),
   login: (email, password) =>
     req("/api/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),
+  signup: (account) => req("/api/auth/signup", { method: "POST", body: JSON.stringify(account) }),
   me: () => req("/api/me"),
   updateMe: (patch) => req("/api/me", { method: "PATCH", body: JSON.stringify(patch) }),
   chat: (message, session_id) =>

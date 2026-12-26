@@ -1,7 +1,7 @@
 // Demo diners. Every prompt here has been run against the official dataset for that profile.
 export const DINERS = [
   {
-    profile: { name: "Dev", diet: "veg", allergens: ["peanut"], default_budget: 600, city: "bengaluru" },
+    profile: { name: "Dev", diet: "veg", allergens: ["peanut"], budget: 600, city: "bengaluru" },
     prompts: [
       { text: "Order pani puri", note: "Finds a dish and prices it" },
       { text: "Something veg and spicy under 300 in 30 minutes", note: "Too fast to deliver, so Genie offers the closest match" },
@@ -10,7 +10,7 @@ export const DINERS = [
     ],
   },
   {
-    profile: { name: "Asha", diet: "jain", allergens: [], default_budget: 800, city: "mumbai" },
+    profile: { name: "Asha", diet: "jain", allergens: [], budget: 800, city: "mumbai" },
     prompts: [
       { text: "A light jain lunch", note: "Only looks at dishes marked Jain" },
       { text: "Order idli sambar", note: "Finds a dish and prices it" },
@@ -19,7 +19,7 @@ export const DINERS = [
     ],
   },
   {
-    profile: { name: "Rohan", diet: "nonveg", allergens: [], default_budget: 4000, city: "delhi" },
+    profile: { name: "Rohan", diet: "nonveg", allergens: [], budget: 4000, city: "delhi" },
     prompts: [
       { text: "Order butter chicken under 400", note: "Finds a dish within the price" },
       { text: "Order egg fried rice", note: "Then try “something less spicy”" },
@@ -29,6 +29,19 @@ export const DINERS = [
   },
 ];
 
+// Prompts for people with their own account, whatever their rules are.
+const PROMPTS = [
+  { text: "Something spicy under 300", note: "Finds a dish that fits your rules" },
+  { text: "Something mild in 45 minutes", note: "Keeps to your time limit" },
+  { text: "300 ke andar kuch teekha", note: "Understands Hinglish" },
+  { text: "Get me food", note: "Too vague, so Genie asks one question" },
+];
+
+export const isDemo = (user) => Boolean(user?.email?.endsWith("@twiggy.local"));
+
 export function findDiner(user) {
-  return DINERS.find((d) => d.profile.diet === user?.diet && d.profile.city === user?.city) || DINERS[0];
+  if (!isDemo(user)) return null;
+  return DINERS.find((d) => d.profile.diet === user.diet && d.profile.city === user.city) || null;
 }
+
+export const promptsFor = (user) => findDiner(user)?.prompts || PROMPTS;

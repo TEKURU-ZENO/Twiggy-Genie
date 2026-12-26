@@ -1,12 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { api, getToken, setToken } from "./api";
-import { DINERS } from "./demo";
+import { clearRequest, go, linkTo, savedRequest, usePath } from "./router";
 import Chat from "./components/Chat";
 import Connect from "./components/Connect";
 import DinerMenu from "./components/DinerMenu";
 import OrderPanel, { LeafVeins } from "./components/OrderPanel";
 import Orders from "./components/Orders";
+import ProfileFields, { EMPTY_PROFILE, profileBody, profileFrom } from "./components/ProfileFields";
+import SignIn from "./components/SignIn";
 import { DietMark, isActive, rupees, statusLabel } from "./components/ui";
 
 const EMPTY_CART = { items: [], total_rs: 0, item_count: 0 };
@@ -31,8 +33,13 @@ export default function App() {
   const [sending, setSending] = useState(false);
   const [slow, setSlow] = useState(false);
   const [error, setError] = useState("");
+  const [signedOut, setSignedOut] = useState(!getToken());
+  const [draft, setDraft] = useState(EMPTY_PROFILE);
+  const [draftError, setDraftError] = useState("");
+  const path = usePath();
   const booted = useRef(false);
   const sheet = useRef(null);
+  const editor = useRef(null);
 
   async function refresh() {
     try {
@@ -46,17 +53,61 @@ export default function App() {
     }
   }
 
-  async function signInAs(profile) {
-    const res = await api.mintQuickEvalProfile(profile);
+  // getSession is a login, a sign-up or a demo diner: anything that resolves to { token }.
+  async function enter(getSession) {
+    const res = await getSession();
     setToken(res.token);
     setUser(await api.me());
+    setSignedOut(false);
+    resetChat();
+    await refresh();
+    if (window.location.pathname !== "/order") go("/order");
+  }
+
+  const signInAs = (profile) => enter(() => api.mintQuickEvalProfile(profile));
+
+  function resetChat() {
     setSessionId(null);
     setStage("browse");
     setPending(null);
     setCart(EMPTY_CART);
     setOrders([]);
+    setUsual(null);
     setMessages([]);
-    await refresh();
+    setTab("chat");
+  }
+
+  function logOut() {
+    setToken("");
+    setUser(null);
+    setSignedOut(true);
+    setError("");
+    resetChat();
+    clearRequest();
+    go("/signin");
+  }
+
+  function editProfile() {
+    setDraft(profileFrom(user));
+    setDraftError("");
+    editor.current?.showModal();
+  }
+
+  async function saveProfile(e) {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      setUser(await api.updateMe(profileBody(draft)));
+      // New rules must be checked against a fresh price, so drop any cart priced under the old ones.
+      await api.clearCart();
+      resetChat();
+      await refresh();
+      editor.current?.close();
+    } catch (err) {
+      setDraftError(err.message);
+    } finally {
+      setBusy(false);
+    }
   }
 
   // Runs one user action at a time and reports a failure in the banner.
@@ -83,9 +134,9 @@ export default function App() {
         } catch (err) {
           if (err.status !== 401) throw err;
           setToken("");
+          setSignedOut(true);
         }
       }
-      await signInAs(DINERS[0].profile);
     });
   }
 
@@ -110,6 +161,15 @@ export default function App() {
     es.addEventListener("order_status", refresh);
     return () => es.close();
   }, [user?.id]);
+
+  // The order written on the home page is sent once, as soon as there is someone to order for.
+  useEffect(() => {
+    if (!user || busy || path !== "/order") return;
+    const request = savedRequest();
+    if (!request) return;
+    clearRequest();
+    send(request);
+  }, [user?.id, busy, path]);
 
   async function send(text) {
     const message = text.trim();
@@ -169,12 +229,13 @@ export default function App() {
         await api.me();
       } catch (err) {
         if (err.status !== 401) throw err;
-        await signInAs(DINERS[0].profile);
+        logOut();
         return;
       }
       await refresh();
     });
 
+  const menu = { user, busy, onSwitch: (p) => run(() => signInAs(p)), onEdit: editProfile, onLogout: logOut };
   const active = orders.find(isActive);
   const panel = (
     <OrderPanel
@@ -201,17 +262,24 @@ export default function App() {
       ? [`${statusLabel(active.status)}, ${active.eta_remaining_min} min to go`, "Track order"]
       : null;
 
+  if (signedOut || path === "/signin") {
+    return <SignIn busy={busy} slow={slow} error={error} onClearError={() => setError("")} onEnter={(getSession) => run(() => enter(getSession))} />;
+  }
+
   return (
     <div className="flex h-dvh overflow-hidden">
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="px-4 pt-3 sm:px-8 sm:pt-5">
           <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
-            <p className="type-wide flex items-center gap-2.5 text-xl font-extrabold tracking-[-0.01em]">
+            <a
+              {...linkTo("/")}
+              className="type-wide flex min-h-[44px] items-center gap-2.5 text-xl font-extrabold tracking-[-0.01em]"
+            >
               <DietMark veg className="h-6 w-6" />
               Twiggy Genie
-            </p>
+            </a>
             <div className="lg:hidden">
-              <DinerMenu compact user={user} busy={busy} onSwitch={(p) => run(() => signInAs(p))} />
+              <DinerMenu compact {...menu} />
             </div>
             <nav aria-label="Main" className="-mx-1 flex w-full gap-1 sm:w-auto">
               {TABS.map((t) => (
@@ -278,7 +346,7 @@ export default function App() {
         <LeafVeins />
         <div className="relative flex h-full flex-col">
           <div className="z-10 px-5 pt-4">
-            <DinerMenu user={user} busy={busy} onSwitch={(p) => run(() => signInAs(p))} />
+            <DinerMenu {...menu} />
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-8 pb-8 pt-8">{panel}</div>
         </div>
@@ -303,6 +371,33 @@ export default function App() {
           </div>
           {panel}
         </div>
+      </dialog>
+
+      <dialog
+        ref={editor}
+        aria-labelledby="edit-rules"
+        className="m-auto max-h-[92dvh] w-[min(40rem,calc(100vw-1.5rem))] overflow-y-auto rounded-xl bg-steel p-5 text-ink sm:p-8"
+      >
+        <form onSubmit={saveProfile}>
+          <h2 id="edit-rules" className="type-wide text-2xl font-bold">
+            Edit my rules
+          </h2>
+          <p className="mb-6 mt-1 text-steel-deep">Saving starts a new chat and empties the cart.</p>
+          <ProfileFields value={draft} onChange={setDraft} />
+          {draftError && (
+            <p role="alert" className="mt-6 rounded-lg bg-chilli-wash px-4 py-3 text-chilli">
+              {draftError}
+            </p>
+          )}
+          <div className="mt-8 flex gap-3">
+            <button type="submit" disabled={busy} className="min-h-[52px] flex-1 rounded-lg bg-turmeric font-bold hover:bg-turmeric-dark disabled:opacity-60">
+              Save rules
+            </button>
+            <button type="button" onClick={() => editor.current?.close()} className="min-h-[52px] rounded-lg px-5 font-semibold hover:bg-steel-dark">
+              Keep old rules
+            </button>
+          </div>
+        </form>
       </dialog>
     </div>
   );

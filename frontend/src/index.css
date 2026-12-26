@@ -41,6 +41,17 @@
   }
 }
 
+/* Plays only when someone changes a phrase in the home page order. */
+.phrase-changed {
+  animation: phrase 0.22s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+@keyframes phrase {
+  from {
+    transform: translateY(0.45em);
+    opacity: 0;
+  }
+}
+
 .thinking span {
   animation: thinking 1.2s ease-in-out infinite;
 }

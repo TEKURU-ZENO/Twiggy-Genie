@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowUp, Check, ChevronRight, X } from "lucide-react";
-import { findDiner } from "../demo";
+import { promptsFor } from "../demo";
 import { RichText } from "./ui";
 
 const TOOL_LABEL = {
@@ -121,7 +121,7 @@ function Start({ user, prompts, busy, onSend }) {
 export default function Chat({ user, messages, stage, busy, sending, onSend, children }) {
   const [input, setInput] = useState("");
   const scroller = useRef(null);
-  const prompts = findDiner(user).prompts;
+  const prompts = promptsFor(user);
   const started = messages.length > 0;
   const lastSent = messages.findLast((m) => m.role === "user")?.content;
   const unused = prompts.filter((p) => !messages.some((m) => m.content === p.text));

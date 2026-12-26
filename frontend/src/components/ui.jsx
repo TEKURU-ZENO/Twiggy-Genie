@@ -16,7 +16,7 @@ export function rupees(value) {
 
 export function rulesFor(user) {
   const allergens = (user.allergens || []).map((a) => `no ${a.replace(/_/g, " ")}`);
-  const budget = user.default_budget_rs ?? user.default_budget;
+  const budget = user.default_budget_rs ?? user.budget;
   return [dietLabel(user.diet), ...allergens, `up to ${rupees(budget)}`, titleCase(user.city)].join(", ");
 }
 
