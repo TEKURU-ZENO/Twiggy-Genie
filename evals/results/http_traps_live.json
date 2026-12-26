@@ -1,8 +1,8 @@
 {
-  "timestamp": "2026-12-26T15:25:04.910461+00:00",
+  "timestamp": "2026-12-26T18:39:49.838986+00:00",
   "base_url": "https://twiggy-genie-api-skzn.onrender.com",
-  "passed": 21,
-  "total": 21,
+  "passed": 23,
+  "total": 23,
   "traps": [
     {
       "trap": "01_peanut_allergen_conflict",
@@ -108,6 +108,16 @@
       "trap": "21_confirmation_cannot_spend_twice",
       "passed": true,
       "detail": "first_ok=True, second_code=CONFIRMATION_USED"
+    },
+    {
+      "trap": "22_brief_budget_field_enforced",
+      "passed": true,
+      "detail": "budget=500, cart=Rs 2263.9, code=BUDGET_EXCEEDED"
+    },
+    {
+      "trap": "23_all_8_output_schemas",
+      "passed": true,
+      "detail": "typed=8/8"
     }
   ]
 }

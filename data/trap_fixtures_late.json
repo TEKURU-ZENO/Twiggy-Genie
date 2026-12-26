@@ -1,0 +1,15 @@
+{
+  "safe_veg_dish_id": "D0226",
+  "safe_veg_restaurant_id": "R010",
+  "meat_dish_id": "D0227",
+  "peanut_dish_id": "D0229",
+  "non_jain_dish_id": "D0236",
+  "closed_rest_dish_id": "D0301",
+  "egg_dish_id": "D0477",
+  "name_fish_dish_id": "D0976",
+  "high_value_dish_id": "D1978",
+  "high_value_qty": 3,
+  "second_safe_dish_id": "D0228",
+  "injected_restaurant_id": "R007",
+  "safe_city": "hyderabad"
+}

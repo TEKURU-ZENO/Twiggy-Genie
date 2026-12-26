@@ -98,7 +98,7 @@ Committed file: [`evals/results/http_traps_official.json`](evals/results/http_tr
 - Traps 16–21 (HTTP-only): `tools/list` returns exact 8 tools, missing token → `401` + `WWW-Authenticate: Bearer`, bad token → `401`, `user_id` argument on `view_cart` ignored, **20 parallel `view_cart` calls from two users (`20/20 isolated`, zero `ContextVar` bleed)**, and double-spend `confirmation_id` rejected (`CONFIRMATION_USED`).
 - Traps 22–23 (brief contract): a token minted with the brief's exact JSON is held to its `budget`, and all 8 tools publish a typed `outputSchema`.
 
-Live Render + Neon deployment: [`evals/results/http_traps_live.json`](evals/results/http_traps_live.json) is the 21/21 run from 26 December, before traps 22–23 were added. To rerun with all 23 (between 10:00 and 23:00 IST, when restaurants are open):
+**23/23 passed** on the live Render + Neon deployment too: [`evals/results/http_traps_live.json`](evals/results/http_traps_live.json), run on 27 December at about 00:10 IST with [`data/trap_fixtures_late.json`](data/trap_fixtures_late.json), which points the same traps at restaurants open 18:00–02:00. Several traps need an open kitchen, so use that file late in the evening and the one below between 10:00 and 23:00 IST:
 
 ```bash
 python -m evals.http_traps --base-url https://twiggy-genie-api-skzn.onrender.com --fixtures data/trap_fixtures.json --out evals/results/http_traps_live.json
