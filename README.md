@@ -10,7 +10,6 @@ Safety-first food ordering backend (**FastAPI** + stateless **Streamable HTTP MC
 > - MCP endpoint: `https://twiggy-genie-api-skzn.onrender.com/mcp`
 > - Health check: `https://twiggy-genie-api-skzn.onrender.com/healthz`
 > - The live server reads messages with the built-in keyword parser (`LLM_PROVIDER=deterministic`), so it needs no API key.
-> - Demo video: `<add 2-minute walkthrough URL>`
 
 ---
 
