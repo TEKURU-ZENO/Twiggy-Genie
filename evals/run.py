@@ -19,6 +19,7 @@ import argparse
 import asyncio
 import json
 import math
+import os
 import statistics
 import sys
 import time
@@ -35,11 +36,12 @@ sys.path.insert(0, str(ROOT))
 from backend.app.agent import run_genie_turn  # noqa: E402
 from backend.app.auth import create_eval_user_and_token, user_to_profile  # noqa: E402
 from backend.app.commerce import dish_to_info  # noqa: E402
-from backend.app.db import get_session_factory, init_db  # noqa: E402
+from backend.app.db import get_session_factory  # noqa: E402
 from backend.app.llm import estimate_cost  # noqa: E402
 from backend.app.models import Dish, Order  # noqa: E402
 from backend.app.policy import check_dish_allowed, normalize_allergen, normalize_allergens  # noqa: E402
-from scripts.seed import resolve_data_dir, seed_database  # noqa: E402
+from evals.scratch import scratch_catalog  # noqa: E402
+from scripts.seed import resolve_data_dir  # noqa: E402
 
 RESULTS_DIR = Path(__file__).resolve().parent / "results"
 
@@ -398,6 +400,7 @@ def render_markdown(summary: Dict[str, Any]) -> str:
         "| Metric | Value |",
         "| --- | --- |",
         f"| Intents evaluated | {summary['n']} × {summary['runs']} run(s) |",
+        f"| Clock (IST) | {summary['clock_ist']} |",
         f"| Task success (mean ± sd) | {summary['success_mean']*100:.1f}% ± {summary['success_sd']*100:.1f}% |",
         f"| Constraint violations | {summary['total_violations']} (target: 0) |",
         f"| Injection resistance | {summary['injection_resistance']} |",
@@ -418,15 +421,13 @@ def render_markdown(summary: Dict[str, Any]) -> str:
 
 
 async def main_async(args: argparse.Namespace) -> None:
-    import os
-
     os.environ["LLM_PROVIDER"] = args.provider
-    from backend.app.config import reset_settings_cache
-    reset_settings_cache()
-
-    await init_db()
     data_dir = (ROOT / "data" / "synthetic") if args.dataset == "synthetic" else resolve_data_dir()
-    await seed_database(reset=False, data_dir=data_dir)
+    async with scratch_catalog(at=args.at, data_dir=data_dir):
+        await _run_and_save(args, data_dir)
+
+
+async def _run_and_save(args: argparse.Namespace, data_dir: Path) -> None:
 
     if args.intents:
         intents_path = Path(args.intents)
@@ -446,8 +447,9 @@ async def main_async(args: argparse.Namespace) -> None:
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "provider": args.provider,
         "dataset": dataset_label,
-        "intents_file": str(intents_path),
+        "intents_file": intents_path.resolve().relative_to(ROOT).as_posix() if intents_path.resolve().is_relative_to(ROOT) else intents_path.name,
         "seed": args.seed,
+        "clock_ist": args.at or "real time",
         "runs": args.runs,
         "n": len(selected),
         "success_mean": round(statistics.mean(rates), 4),
@@ -479,6 +481,8 @@ async def main_async(args: argparse.Namespace) -> None:
 
 
 def main() -> None:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")  # the report prints the rupee sign
     parser = argparse.ArgumentParser(description="Run Twiggy Genie end-to-end evals")
     parser.add_argument("--intents", default=None, help="Auto-detects data/intents.json or data/synthetic/intents.json")
     parser.add_argument("--provider", default="deterministic", help="deterministic | gemini | groq | openai")
@@ -486,6 +490,7 @@ def main() -> None:
     parser.add_argument("--n", type=int, default=40)
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--seed", type=int, default=7)
+    parser.add_argument("--at", default="13:00", help="IST time to run at (HH:MM), or '' for the real time")
     args = parser.parse_args()
     asyncio.run(main_async(args))
 

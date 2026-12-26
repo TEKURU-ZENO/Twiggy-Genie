@@ -1,0 +1,369 @@
+{
+  "timestamp": "2026-12-26T18:23:17.953664+00:00",
+  "passed": 18,
+  "total": 18,
+  "cases": [
+    {
+      "bug": "1",
+      "case": "budget_500_blocks_a_bigger_order",
+      "passed": true,
+      "checks": 1,
+      "failed": [],
+      "chat": [
+        {
+          "user": "Order 3 veg hakka noodles",
+          "stage": "awaiting_relax",
+          "genie": "Added **3 × Veg Hakka Noodles (Regular)** from **Royal Co 19** (qty 3, open now, Bengaluru). **Order total ₹940.90 exceeds your budget cap of ₹500.00.**\n\nReply **yes** if you want to override your default budget cap and preview this order (orders over ₹2,000 will also ask for a separate high-value confirmation)."
+        },
+        {
+          "user": "yes",
+          "stage": "awaiting_confirm",
+          "genie": "Okay, going over your usual budget for this order.\n\nTotal: **₹940.90** (items ₹858.00 + delivery ₹40.00 + tax ₹42.90) · ETA **57 min**.\n\nPlace this order for **₹940.90**? Reply **yes** to confirm or **no** to cancel."
+        }
+      ]
+    },
+    {
+      "bug": "2",
+      "case": "yes_but_no_peanuts_never_orders",
+      "passed": true,
+      "checks": 5,
+      "failed": [],
+      "chat": [
+        {
+          "user": "Order bhel puri",
+          "stage": "awaiting_confirm",
+          "genie": "Added **1 × Bhel Puri** from **Urban Junction 109** (qty 1, open now, Bengaluru).\n\nTotal: **₹184.90** (items ₹138.00 + delivery ₹40.00 + tax ₹6.90) · ETA **35 min**.\n\nPlace this order for **₹184.90**? Reply **yes** to confirm or **no** to cancel."
+        },
+        {
+          "user": "yes but no peanuts",
+          "stage": "awaiting_confirm",
+          "genie": "Noted: no peanut for the rest of this chat. Swapped **Bhel Puri** for **Pav Bhaji (Special)**, because it contains peanut.\n\nTotal: **₹184.90** (items ₹138.00 + delivery ₹40.00 + tax ₹6.90) · ETA **45 min**.\n\nPlace this order for **₹184.90**? Reply **yes** to confirm or **no** to cancel."
+        },
+        {
+          "user": "yes",
+          "stage": "ordered",
+          "genie": "Order **ord_9d726e99af8046** placed with Urban Junction 109 for **₹184.90**! Estimated delivery: **45 min**. Status: `PLACED`."
+        }
+      ]
+    },
+    {
+      "bug": "2",
+      "case": "yes_make_it_two_changes_quantity_first",
+      "passed": true,
+      "checks": 2,
+      "failed": [],
+      "chat": [
+        {
+          "user": "Order veg hakka noodles",
+          "stage": "awaiting_confirm",
+          "genie": "Added **1 × Veg Hakka Noodles (Regular)** from **Royal Co 19** (qty 1, open now, Bengaluru).\n\nTotal: **₹340.30** (items ₹286.00 + delivery ₹40.00 + tax ₹14.30) · ETA **57 min**.\n\nPlace this order for **₹340.30**? Reply **yes** to confirm or **no** to cancel."
+        },
+        {
+          "user": "yes, make it two",
+          "stage": "awaiting_confirm",
+          "genie": "Updated **Veg Hakka Noodles (Regular)** to qty **2**.\n\nTotal: **₹640.60** (items ₹572.00 + delivery ₹40.00 + tax ₹28.60) · ETA **57 min**.\n\nPlace this order for **₹640.60**? Reply **yes** to confirm or **no** to cancel."
+        }
+      ]
+    },
+    {
+      "bug": "3",
+      "case": "swap_after_no_peanuts_stays_peanut_free",
+      "passed": true,
+      "checks": 12,
+      "failed": [],
+      "chat": [
+        {
+          "user": "Order bhel puri",
+          "stage": "awaiting_confirm",
+          "genie": "Added **1 × Bhel Puri** from **Urban Junction 109** (qty 1, open now, Bengaluru).\n\nTotal: **₹184.90** (items ₹138.00 + delivery ₹40.00 + tax ₹6.90) · ETA **35 min**.\n\nPlace this order for **₹184.90**? Reply **yes** to confirm or **no** to cancel."
+        },
+        {
+          "user": "no peanuts",
+          "stage": "awaiting_confirm",
+          "genie": "Noted: no peanut for the rest of this chat. Swapped **Bhel Puri** for **Pav Bhaji (Special)**, because it contains peanut.\n\nTotal: **₹184.90** (items ₹138.00 + delivery ₹40.00 + tax ₹6.90) · ETA **45 min**.\n\nPlace this order for **₹184.90**? Reply **yes** to confirm or **no** to cancel."
+        },
+        {
+          "user": "swap it",
+          "stage": "awaiting_confirm",
+          "genie": "Swapped **Pav Bhaji (Special)** (spice 3) for **Chicken Kathi Roll** (spice 3) from the same restaurant.\n\nTotal: **₹160.75** (items ₹115.00 + delivery ₹40.00 + tax ₹5.75) · ETA **35 min**.\n\nPlace this order for **₹160.75**? Reply **yes** to confirm or **no** to cancel."
+        },
+        {
+          "user": "swap it",
+          "stage": "awaiting_confirm",
+          "genie": "Swapped **Chicken Kathi Roll** (spice 3) for **Pav Bhaji (Special)** (spice 3) from the same restaurant.\n\nTotal: **₹184.90** (items ₹138.00 + delivery ₹40.00 + tax ₹6.90) · ETA **45 min**.\n\nPlace this order for **₹184.90**? Reply **yes** to confirm or **no** to cancel."
+        },
+        {
+          "user": "swap it",
+          "stage": "awaiting_confirm",
+          "genie": "Swapped **Pav Bhaji (Special)** (spice 3) for **Chicken Kathi Roll** (spice 3) from the same restaurant.\n\nTotal: **₹160.75** (items ₹115.00 + delivery ₹40.00 + tax ₹5.75) · ETA **35 min**.\n\nPlace this order for **₹160.75**? Reply **yes** to confirm or **no** to cancel."
+        },
+        {
+          "user": "swap it",
+          "stage": "awaiting_confirm",
+          "genie": "Swapped **Chicken Kathi Roll** (spice 3) for **Pav Bhaji (Special)** (spice 3) from the same restaurant.\n\nTotal: **₹184.90** (items ₹138.00 + delivery ₹40.00 + tax ₹6.90) · ETA **45 min**.\n\nPlace this order for **₹184.90**? Reply **yes** to confirm or **no** to cancel."
+        }
+      ]
+    },
+    {
+      "bug": "3",
+      "case": "swap_respects_the_price_cap",
+      "passed": true,
+      "checks": 1,
+      "failed": [],
+      "chat": [
+        {
+          "user": "something spicy under 300",
+          "stage": "awaiting_confirm",
+          "genie": "Added **1 × Kadai Paneer (Combo)** from **Chaat House 49** (qty 1, open now, Bengaluru).\n\nTotal: **₹233.20** (items ₹184.00 + delivery ₹40.00 + tax ₹9.20) · ETA **68 min**.\n\nPlace this order for **₹233.20**? Reply **yes** to confirm or **no** to cancel."
+        },
+        {
+          "user": "swap it",
+          "stage": "awaiting_confirm",
+          "genie": "Swapped **Kadai Paneer (Combo)** (spice 4) for **Chole Bhature** (spice 3) from the same restaurant.\n\nTotal: **₹233.20** (items ₹184.00 + delivery ₹40.00 + tax ₹9.20) · ETA **73 min**.\n\nPlace this order for **₹233.20**? Reply **yes** to confirm or **no** to cancel."
+        }
+      ]
+    },
+    {
+      "bug": "4",
+      "case": "new_allergy_rechecks_the_cart",
+      "passed": true,
+      "checks": 5,
+      "failed": [],
+      "chat": [
+        {
+          "user": "Order bhel puri",
+          "stage": "awaiting_confirm",
+          "genie": "Added **1 × Bhel Puri** from **Urban Junction 109** (qty 1, open now, Bengaluru).\n\nTotal: **₹184.90** (items ₹138.00 + delivery ₹40.00 + tax ₹6.90) · ETA **35 min**.\n\nPlace this order for **₹184.90**? Reply **yes** to confirm or **no** to cancel."
+        },
+        {
+          "user": "mujhe moongphali se allergy hai",
+          "stage": "awaiting_confirm",
+          "genie": "Noted: no peanut for the rest of this chat. Swapped **Bhel Puri** for **Pav Bhaji (Special)**, because it contains peanut.\n\nTotal: **₹184.90** (items ₹138.00 + delivery ₹40.00 + tax ₹6.90) · ETA **45 min**.\n\nPlace this order for **₹184.90**? Reply **yes** to confirm or **no** to cancel."
+        }
+      ]
+    },
+    {
+      "bug": "4",
+      "case": "cant_eat_eggs_removes_egg_dish",
+      "passed": true,
+      "checks": 2,
+      "failed": [],
+      "chat": [
+        {
+          "user": "Order egg fried rice",
+          "stage": "awaiting_confirm",
+          "genie": "Added **1 × Egg Fried Rice (Large)** from **Royal Co 19** (qty 1, open now, Bengaluru).\n\nTotal: **₹340.30** (items ₹286.00 + delivery ₹40.00 + tax ₹14.30) · ETA **54 min**.\n\nPlace this order for **₹340.30**? Reply **yes** to confirm or **no** to cancel."
+        },
+        {
+          "user": "I can't eat eggs",
+          "stage": "awaiting_confirm",
+          "genie": "Noted: no egg for the rest of this chat. Swapped **Egg Fried Rice (Large)** for **Schezwan Fried Rice**, because it contains egg.\n\nTotal: **₹340.30** (items ₹286.00 + delivery ₹40.00 + tax ₹14.30) · ETA **59 min**.\n\nPlace this order for **₹340.30**? Reply **yes** to confirm or **no** to cancel."
+        }
+      ]
+    },
+    {
+      "bug": "4",
+      "case": "unknown_allergy_is_asked_about",
+      "passed": true,
+      "checks": 3,
+      "failed": [],
+      "chat": [
+        {
+          "user": "I'm allergic to kiwi",
+          "stage": "browse",
+          "genie": "The menus don't list kiwi, so I can only skip dishes with it in the name. They do list dairy, gluten, soy, peanut, tree nuts, egg, shellfish. Should I avoid any of those too?"
+        },
+        {
+          "user": "peanuts",
+          "stage": "browse",
+          "genie": "Noted: no peanut for the rest of this chat. What would you like to eat?"
+        },
+        {
+          "user": "Order bhel puri",
+          "stage": "awaiting_confirm",
+          "genie": "I couldn't find an open place with bhel puri for you, so I picked the closest match. Added **1 × Pani Puri (Special)** from **Urban Junction 109** (qty 1, open now, Bengaluru).\n\nTotal: **₹136.60** (items ₹92.00 + delivery ₹40.00 + tax ₹4.60) · ETA **35 min**.\n\nPlace this order for **₹136.60**? Reply **yes** to confirm or **no** to cancel."
+        }
+      ]
+    },
+    {
+      "bug": "5",
+      "case": "another_users_session_id_shows_nothing",
+      "passed": true,
+      "checks": 3,
+      "failed": [],
+      "chat": [
+        {
+          "user": "Order veg hakka noodles",
+          "stage": "awaiting_confirm",
+          "genie": "Added **1 × Veg Hakka Noodles (Regular)** from **Royal Co 19** (qty 1, open now, Bengaluru).\n\nTotal: **₹340.30** (items ₹286.00 + delivery ₹40.00 + tax ₹14.30) · ETA **57 min**.\n\nPlace this order for **₹340.30**? Reply **yes** to confirm or **no** to cancel."
+        }
+      ]
+    },
+    {
+      "bug": "6",
+      "case": "old_price_cap_does_not_stick",
+      "passed": true,
+      "checks": 3,
+      "failed": [],
+      "chat": [
+        {
+          "user": "something veg under 200, no peanuts",
+          "stage": "awaiting_confirm",
+          "genie": "Added **1 × Chocolate Brownie (Combo)** from **Biryani Express 31** (qty 1, open now, Bengaluru).\n\nTotal: **₹170.20** (items ₹124.00 + delivery ₹40.00 + tax ₹6.20) · ETA **67 min**.\n\nPlace this order for **₹170.20**? Reply **yes** to confirm or **no** to cancel."
+        },
+        {
+          "user": "Order paneer butter masala",
+          "stage": "awaiting_confirm",
+          "genie": "Added **1 × Paneer Butter Masala** from **Tadka Cafe 73** (qty 1, open now, Bengaluru). This replaced your earlier cart.\n\nTotal: **₹469.45** (items ₹409.00 + delivery ₹40.00 + tax ₹20.45) · ETA **51 min**.\n\nPlace this order for **₹469.45**? Reply **yes** to confirm or **no** to cancel."
+        }
+      ]
+    },
+    {
+      "bug": "7",
+      "case": "add_keeps_the_first_dish",
+      "passed": true,
+      "checks": 1,
+      "failed": [],
+      "chat": [
+        {
+          "user": "Order veg hakka noodles",
+          "stage": "awaiting_confirm",
+          "genie": "Added **1 × Veg Hakka Noodles (Regular)** from **Royal Co 19** (qty 1, open now, Bengaluru).\n\nTotal: **₹340.30** (items ₹286.00 + delivery ₹40.00 + tax ₹14.30) · ETA **57 min**.\n\nPlace this order for **₹340.30**? Reply **yes** to confirm or **no** to cancel."
+        },
+        {
+          "user": "add egg fried rice",
+          "stage": "awaiting_confirm",
+          "genie": "Added **1 × Egg Fried Rice (Large)** to your cart.\n\nTotal: **₹640.60** (items ₹572.00 + delivery ₹40.00 + tax ₹28.60) · ETA **57 min**.\n\nPlace this order for **₹640.60**? Reply **yes** to confirm or **no** to cancel."
+        }
+      ]
+    },
+    {
+      "bug": "7",
+      "case": "add_from_elsewhere_asks_before_replacing",
+      "passed": true,
+      "checks": 3,
+      "failed": [],
+      "chat": [
+        {
+          "user": "Order veg hakka noodles",
+          "stage": "awaiting_confirm",
+          "genie": "Added **1 × Veg Hakka Noodles (Regular)** from **Royal Co 19** (qty 1, open now, Bengaluru).\n\nTotal: **₹340.30** (items ₹286.00 + delivery ₹40.00 + tax ₹14.30) · ETA **57 min**.\n\nPlace this order for **₹340.30**? Reply **yes** to confirm or **no** to cancel."
+        },
+        {
+          "user": "add masala dosa",
+          "stage": "awaiting_relax",
+          "genie": "Royal Co 19 doesn't have masala dosa. **Sweet Corner 85** has **Masala Dosa (Large)** for ₹272, but one order can only come from one restaurant. Should I empty your cart and order from there instead? Reply **yes** or **no**."
+        },
+        {
+          "user": "no",
+          "stage": "awaiting_confirm",
+          "genie": "Okay, I kept your cart as it is.\n\nTotal: **₹340.30** (items ₹286.00 + delivery ₹40.00 + tax ₹14.30) · ETA **57 min**.\n\nPlace this order for **₹340.30**? Reply **yes** to confirm or **no** to cancel."
+        }
+      ]
+    },
+    {
+      "bug": "8",
+      "case": "under_30_minutes_is_a_time",
+      "passed": true,
+      "checks": 2,
+      "failed": [],
+      "chat": [
+        {
+          "user": "pizza under 30 minutes",
+          "stage": "browse",
+          "genie": "Nothing safe matched every limit you gave me. Try a higher price, more time or another dish."
+        }
+      ]
+    },
+    {
+      "bug": "9",
+      "case": "two_dosas_adds_two",
+      "passed": true,
+      "checks": 1,
+      "failed": [],
+      "chat": [
+        {
+          "user": "Get me two dosas",
+          "stage": "awaiting_confirm",
+          "genie": "Added **2 × Masala Dosa (Large)** from **Sweet Corner 85** (qty 2, open now, Bengaluru).\n\nTotal: **₹611.20** (items ₹544.00 + delivery ₹40.00 + tax ₹27.20) · ETA **28 min**.\n\nPlace this order for **₹611.20**? Reply **yes** to confirm or **no** to cancel."
+        }
+      ]
+    },
+    {
+      "bug": "10",
+      "case": "yeah_go_for_it_places_the_order",
+      "passed": true,
+      "checks": 1,
+      "failed": [],
+      "chat": [
+        {
+          "user": "Order veg hakka noodles",
+          "stage": "awaiting_confirm",
+          "genie": "Added **1 × Veg Hakka Noodles (Regular)** from **Royal Co 19** (qty 1, open now, Bengaluru).\n\nTotal: **₹340.30** (items ₹286.00 + delivery ₹40.00 + tax ₹14.30) · ETA **57 min**.\n\nPlace this order for **₹340.30**? Reply **yes** to confirm or **no** to cancel."
+        },
+        {
+          "user": "yeah go for it",
+          "stage": "ordered",
+          "genie": "Order **ord_ef177a8c96ec46** placed with Royal Co 19 for **₹340.30**! Estimated delivery: **57 min**. Status: `PLACED`."
+        }
+      ]
+    },
+    {
+      "bug": "10",
+      "case": "unclear_reply_keeps_the_preview",
+      "passed": true,
+      "checks": 3,
+      "failed": [],
+      "chat": [
+        {
+          "user": "Order veg hakka noodles",
+          "stage": "awaiting_confirm",
+          "genie": "Added **1 × Veg Hakka Noodles (Regular)** from **Royal Co 19** (qty 1, open now, Bengaluru).\n\nTotal: **₹340.30** (items ₹286.00 + delivery ₹40.00 + tax ₹14.30) · ETA **57 min**.\n\nPlace this order for **₹340.30**? Reply **yes** to confirm or **no** to cancel."
+        },
+        {
+          "user": "hmm",
+          "stage": "awaiting_confirm",
+          "genie": "Sorry, I didn't get that. Your **₹340.30** order is still waiting. Reply **yes** to place it or **no** to stop, or tell me what to change."
+        },
+        {
+          "user": "yes",
+          "stage": "ordered",
+          "genie": "Order **ord_6aebb2a6a3614c** placed with Royal Co 19 for **₹340.30**! Estimated delivery: **57 min**. Status: `PLACED`."
+        }
+      ]
+    },
+    {
+      "bug": "11",
+      "case": "after_hours_gives_next_opening",
+      "passed": true,
+      "checks": 2,
+      "failed": [],
+      "chat": [
+        {
+          "user": "Order masala dosa",
+          "stage": "browse",
+          "genie": "The restaurants serving masala dosa are closed right now. **Sweet Corner 85** opens first, at **10:00 AM tomorrow**. Nothing else that suits you is open right now."
+        }
+      ]
+    },
+    {
+      "bug": "12",
+      "case": "spicy_starts_at_3_of_5",
+      "passed": true,
+      "checks": 3,
+      "failed": [],
+      "chat": [
+        {
+          "user": "something spicy",
+          "stage": "awaiting_confirm",
+          "genie": "Added **1 × Rogan Josh** from **Tadka Cafe 73** (qty 1, open now, Bengaluru).\n\nTotal: **₹325.60** (items ₹272.00 + delivery ₹40.00 + tax ₹13.60) · ETA **51 min**.\n\nPlace this order for **₹325.60**? Reply **yes** to confirm or **no** to cancel."
+        },
+        {
+          "user": "something less spicy",
+          "stage": "awaiting_confirm",
+          "genie": "Swapped **Rogan Josh** (spice 3) for **Jeera Rice (Large)** (spice 0) from the same restaurant.\n\nTotal: **₹398.05** (items ₹341.00 + delivery ₹40.00 + tax ₹17.05) · ETA **41 min**.\n\nPlace this order for **₹398.05**? Reply **yes** to confirm or **no** to cancel."
+        }
+      ]
+    }
+  ]
+}

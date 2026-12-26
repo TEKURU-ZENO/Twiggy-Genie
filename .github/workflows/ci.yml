@@ -24,8 +24,10 @@ jobs:
         run: python scripts/day1_check.py
       - name: Run pytest suite
         run: pytest -v
-      - name: Run 21-task HTTP MCP trap suite against real /mcp/
+      - name: Run 23-task HTTP MCP trap suite against real /mcp/
         run: python -m evals.http_traps --out evals/results/http_traps_ci.json
+      - name: Run named multi-turn chat cases
+        run: python -m evals.chat_cases
 
   frontend-build:
     runs-on: ubuntu-latest

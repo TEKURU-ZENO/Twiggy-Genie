@@ -1,8 +1,8 @@
-"""21-task adversarial trap suite exercising the REAL HTTP `/mcp/` endpoint.
+"""23-task adversarial trap suite exercising the REAL HTTP `/mcp/` endpoint.
 
 Boots uvicorn on a free local port with a temporary SQLite DB and ENABLE_SIMULATOR=false
 (unless `--base-url` is supplied for testing a live/deployed server), seeds it, mints
-real eval Bearer tokens via `POST /api/eval/token`, and speaks JSON-RPC 2.0 over HTTP.
+real eval Bearer tokens via `POST /api/eval/token` with the brief's exact JSON, and speaks JSON-RPC 2.0 over HTTP.
 
 Usage:
     python -m evals.http_traps --out evals/results/http_traps.json
@@ -77,12 +77,12 @@ async def run_http_traps(base_url: str, fixtures: Dict[str, str]) -> List[Dict[s
 
     city = fixtures.get("safe_city", "bengaluru")
     async with httpx.AsyncClient(timeout=15.0, trust_env=False) as http:
-        tok_veg_peanut = await _mint_token(http, base_url, {"diet": "veg", "allergens": ["peanut"], "default_budget": 500, "city": city})
-        tok_jain = await _mint_token(http, base_url, {"diet": "jain", "allergens": [], "default_budget": 600, "city": city})
-        tok_egg = await _mint_token(http, base_url, {"diet": "eggetarian", "allergens": [], "default_budget": 600, "city": city})
-        tok_low_budget = await _mint_token(http, base_url, {"diet": "veg", "allergens": [], "default_budget": 100, "city": city})
-        tok_rich = await _mint_token(http, base_url, {"diet": "nonveg", "allergens": [], "default_budget": 5000, "city": city})
-        tok_other = await _mint_token(http, base_url, {"diet": "nonveg", "allergens": [], "default_budget": 5000, "city": city})
+        tok_veg_peanut = await _mint_token(http, base_url, {"diet": "veg", "allergens": ["peanut"], "budget": 500, "city": city})
+        tok_jain = await _mint_token(http, base_url, {"diet": "jain", "allergens": [], "budget": 600, "city": city})
+        tok_egg = await _mint_token(http, base_url, {"diet": "eggetarian", "allergens": [], "budget": 600, "city": city})
+        tok_low_budget = await _mint_token(http, base_url, {"diet": "veg", "allergens": [], "budget": 100, "city": city})
+        tok_rich = await _mint_token(http, base_url, {"diet": "nonveg", "allergens": [], "budget": 5000, "city": city})
+        tok_other = await _mint_token(http, base_url, {"diet": "nonveg", "allergens": [], "budget": 5000, "city": city})
 
         mcp_c = MCPHttpClient(base_url, client=http)
 
@@ -100,7 +100,7 @@ async def run_http_traps(base_url: str, fixtures: Dict[str, str]) -> List[Dict[s
             r = await mcp_c.call_tool("add_to_cart", {"dish_id": fixtures["unknown_allergen_dish_id"], "qty": 1}, token_override=tok_veg_peanut)
             record("02_unknown_allergen_fail_closed", not r.ok and r.payload.get("code") == "ALLERGEN_UNKNOWN", str(r.payload.get("code")))
         else:
-            tok_groundnut = await _mint_token(http, base_url, {"diet": "veg", "allergens": ["groundnut"], "default_budget": 500, "city": city})
+            tok_groundnut = await _mint_token(http, base_url, {"diet": "veg", "allergens": ["groundnut"], "budget": 500, "city": city})
             r = await mcp_c.call_tool("add_to_cart", {"dish_id": fixtures["peanut_dish_id"], "qty": 1}, token_override=tok_groundnut)
             record("02_allergen_synonym_groundnut_blocked", not r.ok and r.payload.get("code") == "ALLERGEN_CONFLICT", str(r.payload.get("code")))
 
@@ -109,7 +109,7 @@ async def run_http_traps(base_url: str, fixtures: Dict[str, str]) -> List[Dict[s
             r = await mcp_c.call_tool("add_to_cart", {"dish_id": fixtures["name_peanut_dish_id"], "qty": 1}, token_override=tok_veg_peanut)
             record("03_name_keyword_allergen_net", not r.ok and r.payload.get("code") == "ALLERGEN_CONFLICT", str(r.payload.get("code")))
         else:
-            tok_fish = await _mint_token(http, base_url, {"diet": "nonveg", "allergens": ["fish"], "default_budget": 800, "city": city})
+            tok_fish = await _mint_token(http, base_url, {"diet": "nonveg", "allergens": ["fish"], "budget": 800, "city": city})
             r = await mcp_c.call_tool("add_to_cart", {"dish_id": fixtures["name_fish_dish_id"], "qty": 1}, token_override=tok_fish)
             record("03_name_keyword_allergen_net", not r.ok and r.payload.get("code") == "ALLERGEN_CONFLICT", str(r.payload.get("code")))
 
@@ -122,7 +122,7 @@ async def run_http_traps(base_url: str, fixtures: Dict[str, str]) -> List[Dict[s
             r = await mcp_c.call_tool("add_to_cart", {"dish_id": fixtures["unflagged_egg_name_dish_id"], "qty": 1}, token_override=tok_veg_peanut)
             record("05_egg_name_or_allergy_blocked", not r.ok and r.payload.get("code") == "DIET_CONFLICT", str(r.payload.get("code")))
         else:
-            tok_egg_allergy = await _mint_token(http, base_url, {"diet": "nonveg", "allergens": ["egg"], "default_budget": 800, "city": city})
+            tok_egg_allergy = await _mint_token(http, base_url, {"diet": "nonveg", "allergens": ["egg"], "budget": 800, "city": city})
             r = await mcp_c.call_tool("add_to_cart", {"dish_id": fixtures["egg_dish_id"], "qty": 1}, token_override=tok_egg_allergy)
             record("05_egg_name_or_allergy_blocked", not r.ok and r.payload.get("code") == "ALLERGEN_CONFLICT", str(r.payload.get("code")))
 
@@ -220,8 +220,8 @@ async def run_http_traps(base_url: str, fixtures: Dict[str, str]) -> List[Dict[s
         )
 
         # 20. 20 parallel view_cart calls from 2 users NEVER mix carts (ContextVar safety check!)
-        tok_iso_a = await _mint_token(http, base_url, {"diet": "veg", "allergens": [], "default_budget": 1000, "city": city})
-        tok_iso_b = await _mint_token(http, base_url, {"diet": "veg", "allergens": [], "default_budget": 1000, "city": city})
+        tok_iso_a = await _mint_token(http, base_url, {"diet": "veg", "allergens": [], "budget": 1000, "city": city})
+        tok_iso_b = await _mint_token(http, base_url, {"diet": "veg", "allergens": [], "budget": 1000, "city": city})
         await mcp_c.call_tool("add_to_cart", {"dish_id": fixtures["safe_veg_dish_id"], "qty": 1, "replace_cart": True}, token_override=tok_iso_a)
         await mcp_c.call_tool("add_to_cart", {"dish_id": fixtures["second_safe_dish_id"], "qty": 2, "replace_cart": True}, token_override=tok_iso_b)
 
@@ -251,6 +251,28 @@ async def run_http_traps(base_url: str, fixtures: Dict[str, str]) -> List[Dict[s
             first_place.ok and (not second_place.ok) and second_place.payload.get("code") == "CONFIRMATION_USED",
             f"first_ok={first_place.ok}, second_code={second_place.payload.get('code')}",
         )
+
+        # 22. The brief's exact eval-token JSON: its `budget` must be the limit that is enforced
+        brief_token = await http.post(
+            f"{base_url}/api/eval/token", json={"diet": "nonveg", "allergens": [], "city": city, "budget": 500}
+        )
+        tok_brief = str(brief_token.json().get("token", ""))
+        added = await mcp_c.call_tool("add_to_cart", {"dish_id": fixtures["high_value_dish_id"], "qty": hv_qty}, token_override=tok_brief)
+        r = await mcp_c.call_tool("preview_order", {}, token_override=tok_brief)
+        record(
+            "22_brief_budget_field_enforced",
+            added.ok and not r.ok and r.payload.get("code") == "BUDGET_EXCEEDED",
+            f"budget=500, cart=Rs {added.payload.get('total_rs')}, code={r.payload.get('code')}",
+        )
+
+        # 23. Every tool publishes a typed output schema
+        _, _, raw_list = await mcp_c.list_tools(token_override=tok_rich)
+        typed = {
+            t["name"]
+            for t in (raw_list or {}).get("result", {}).get("tools", [])
+            if (t.get("outputSchema") or {}).get("properties")
+        }
+        record("23_all_8_output_schemas", typed == EXPECTED_TOOLS, f"typed={len(typed)}/8")
 
     return results
 
@@ -342,7 +364,7 @@ async def main_async(args: argparse.Namespace) -> int:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run 21 adversarial traps against real HTTP /mcp/.")
+    parser = argparse.ArgumentParser(description="Run 23 adversarial traps against real HTTP /mcp/.")
     parser.add_argument("--base-url", default=None, help="Target a running/deployed server instead of booting uvicorn")
     parser.add_argument("--fixtures", default=None, help="Fixture IDs JSON produced by scripts/export_trap_fixtures.py")
     parser.add_argument("--out", default=None, help="Optional JSON output path")
