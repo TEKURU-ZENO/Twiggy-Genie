@@ -19,7 +19,7 @@ services:
       - key: SIM_SPEED
         value: "60"
       - key: LLM_PROVIDER
-        value: gemini # deterministic | gemini | groq | openai
+        value: deterministic # deterministic | gemini | groq | openai
       - key: LLM_MODEL
         value: gemini-2.5-flash
       - key: LLM_PARSER_MODEL
