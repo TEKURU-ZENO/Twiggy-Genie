@@ -469,10 +469,10 @@ async def run_genie_turn(
             options = [d for d in swap_options(s["cart_snapshot"], line, menu) if fits_spice(d)] if menu and dish else []
             options.sort(key=lambda d: (d["category"] == dish["category"], float(d["rating"])), reverse=True)
             if options and await swap_line(s, line, options[0]) is None:
-                notes.append(f"Swapped **{line['name']}** for **{options[0]['name']}**, because it {reason}.")
+                notes.append(f"**{line['name']}** {reason}, so I swapped it for **{options[0]['name']}**.")
             else:
                 await set_line_qty(s, line["dish_id"], 0)
-                notes.append(f"Took out **{line['name']}**, because it {reason}.")
+                notes.append(f"**{line['name']}** {reason}, so I took it out.")
         return notes
 
     def allergen_caveat(s: GenieState) -> str:
