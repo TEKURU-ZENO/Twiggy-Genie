@@ -418,6 +418,33 @@ def check_dish_allergens(profile: UserProfile, dish: DishInfo) -> PolicyVerdict:
     return PolicyVerdict(allowed=True)
 
 
+# Allergens the catalogue tags on dishes. Others (fish, sesame, mustard) are only checked by dish name.
+LISTED_ALLERGENS = ("dairy", "gluten", "soy", "peanut", "tree_nuts", "egg", "shellfish")
+
+
+def chat_exclusion_reason(
+    name: str,
+    dish_allergens: Optional[Sequence[str]],
+    excluded_allergens: Iterable[str],
+    excluded_words: Iterable[str] = (),
+) -> Optional[str]:
+    """Why a dish breaks something the user ruled out in chat, or None if it is fine.
+
+    Same rules as the profile check: tags first, then the dish name, and unknown data counts as unsafe.
+    """
+    excluded = set(normalize_allergens(excluded_allergens) or [])
+    if excluded:
+        if dish_allergens is None:
+            return "has no allergen information"
+        hits = excluded & (set(normalize_allergens(dish_allergens) or []) | infer_allergens_from_name(name))
+        if hits:
+            return "contains " + ", ".join(h.replace("_", " ") for h in sorted(hits))
+    for word in excluded_words:
+        if re.search(rf"\b{re.escape(word)}", name, re.IGNORECASE):
+            return f"contains {word}"
+    return None
+
+
 def check_dish_diet(profile: UserProfile, dish: DishInfo) -> PolicyVerdict:
     diet = parse_diet(profile.diet)
     if diet == Diet.NONVEG:

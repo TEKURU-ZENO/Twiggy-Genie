@@ -365,7 +365,7 @@ async def _get_open_cart(
     return cart
 
 
-def _compute_totals(subtotal_paise: int) -> Tuple[int, int, int]:
+def compute_totals(subtotal_paise: int) -> Tuple[int, int, int]:
     settings = get_settings()
     if subtotal_paise <= 0:
         return 0, 0, 0
@@ -432,7 +432,7 @@ async def build_cart_out(
             )
         )
 
-    delivery_fee, tax, total = _compute_totals(subtotal)
+    delivery_fee, tax, total = compute_totals(subtotal)
     if profile.default_budget_paise > 0 and total > profile.default_budget_paise:
         warnings.append(
             f"Total ₹{total / 100:.2f} exceeds your budget cap of ₹{profile.default_budget_paise / 100:.2f}."
@@ -870,7 +870,7 @@ async def place_order(
         is_open_flag=bool(rest.is_open),
         opens_at=rest.opens_at,
         closes_at=rest.closes_at,
-        at_time=now_utc,
+        at_time=at_time,
     )
     if not open_now:
         raise DomainError(
@@ -889,7 +889,7 @@ async def place_order(
             restaurant_name=rest.name,
         ).raise_if_blocked()
 
-    cart_out = await build_cart_out(session, user, cart, at_time=now_utc)
+    cart_out = await build_cart_out(session, user, cart, at_time=at_time)
     check_budget(
         cart_out.total_paise,
         profile.default_budget_paise,
